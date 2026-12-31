@@ -27,6 +27,7 @@ import { calculateTradeRisk, formatInr, formatPrice } from '../lib/calc';
 import { evaluateBehaviourFlags } from '../lib/behaviour';
 import { generateRiskExplanation } from '../lib/ai';
 import { FlagList } from '../components/FlagList';
+import { PriceRiskChart } from '../components/PriceRiskChart';
 
 interface CheckScreenProps {
   history: Receipt[];
@@ -692,6 +693,14 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
           )}
         </section>
       </div>
+
+      {/* Interactive Simulated / Historical Trading Chart with Live Entry/Stop/Target Lines */}
+      <PriceRiskChart
+        spec={spec}
+        entry={tradeInput.entry}
+        stop={tradeInput.stop}
+        target={tradeInput.target}
+      />
     </div>
   );
 };
