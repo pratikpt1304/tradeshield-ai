@@ -136,21 +136,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </label>
         </div>
 
-        {/* AI Toggle */}
-        <label className="flex items-start justify-between gap-4 p-3.5 rounded-2xl border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] cursor-pointer">
+        {/* AI Toggle (iOS-style animated switch #01 Toggle) */}
+        <div className="flex items-start justify-between gap-4 p-3.5 rounded-2xl border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
           <div>
             <div className="text-sm font-semibold">AI Explanations (Firebase AI Logic)</div>
             <div className="text-xs muted mt-0.5">
               Explains precomputed results in plain English. Never calculates values or overrides limits. When off or unavailable, a built-in template summary is used.
             </div>
           </div>
-          <input
-            type="checkbox"
-            checked={aiEnabled}
-            onChange={(e) => setAiEnabled(e.target.checked)}
-            className="mt-1 w-5 h-5 accent-[var(--accent)] shrink-0"
-          />
-        </label>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={aiEnabled}
+            aria-label="Toggle AI Explanations"
+            onClick={() => setAiEnabled((v) => !v)}
+            className="micro-toggle mt-0.5"
+          >
+            <span className="micro-toggle-thumb" />
+          </button>
+        </div>
 
         <div className="flex items-center gap-3">
           <button type="submit" className="btn-primary">

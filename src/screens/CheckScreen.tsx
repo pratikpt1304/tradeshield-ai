@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
+  Check,
   ChevronDown,
   FileCheck2,
   Info,
@@ -28,6 +29,7 @@ import { evaluateBehaviourFlags } from '../lib/behaviour';
 import { generateRiskExplanation } from '../lib/ai';
 import { FlagList } from '../components/FlagList';
 import { PriceRiskChart } from '../components/PriceRiskChart';
+import { RingMeter } from '../components/RingMeter';
 
 interface CheckScreenProps {
   history: Receipt[];
@@ -91,6 +93,7 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
   const [rationale, setRationale] = useState<string>(isDemoMode ? DEFAULT_DEMO_TRADE.rationale : '');
   const [acknowledged, setAcknowledged] = useState<boolean>(isDemoMode);
   const [saving, setSaving] = useState<boolean>(false);
+  const [justSaved, setJustSaved] = useState<boolean>(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiMeta, setAiMeta] = useState<string | null>(null);
@@ -253,8 +256,10 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
         source: isDemoMode ? 'demo' : 'check',
       };
       await onSaveReceipt(receipt);
-      setSavedNotice(`Saved receipt for ${direction} ${instrument}. View or export it in Journal.`);
-      setTimeout(() => setSavedNotice(null), 5000);
+      setJustSaved(true);
+      setSavedNotice(`Saved receipt for ${direction} ${instrument}.`);
+      setTimeout(() => setJustSaved(false), 2200);
+      setTimeout(() => setSavedNotice(null), 4000);
     } finally {
       setSaving(false);
     }
@@ -278,8 +283,9 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
           <p className="text-xs sm:text-sm muted mt-1 flex items-center gap-1.5 flex-wrap">
             {isDemoMode ? (
               <>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide badge-caution">
-                  Judge Demo
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide badge-caution">
+                  <span className="micro-beacon text-[#D97706] dark:text-[#FCD34D]" aria-hidden="true" />
+                  <span>Judge Demo</span>
                 </span>
                 <span>Temporary preview session — does not affect real accounts.</span>
               </>
@@ -521,7 +527,11 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
           </div>
 
           {!calc.ok ? (
-            <div className="rounded-2xl p-4 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] flex items-start gap-2.5 text-sm" role="status">
+            <div
+              key={calc.error.code}
+              className="micro-shake rounded-2xl p-4 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] flex items-start gap-2.5 text-sm"
+              role="status"
+            >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 muted" />
               <div>
                 <div className="font-semibold">Insufficient data</div>
@@ -579,48 +589,18 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
                 </div>
               </div>
 
-              {/* Daily Limit Usage Progress Bars */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-1 tabular-nums">
-                    <span className="muted">Daily loss used</span>
-                    <span className={`font-semibold ${limitUsage.lossBreach ? 'text-[#B91C1C] dark:text-[#FCA5A5]' : ''}`}>
-                      {Math.round(limitUsage.lossPct)}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-200 ${
-                        limitUsage.lossBreach
-                          ? 'bg-[#DC2626]'
-                          : limitUsage.lossPct > 75
-                            ? 'bg-[#D97706]'
-                            : 'bg-[var(--accent)]'
-                      }`}
-                      style={{ width: `${limitUsage.lossPct}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-1 tabular-nums">
-                    <span className="muted">Exposure used</span>
-                    <span className={`font-semibold ${limitUsage.exposureBreach ? 'text-[#B91C1C] dark:text-[#FCA5A5]' : ''}`}>
-                      {Math.round(limitUsage.exposurePct)}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-200 ${
-                        limitUsage.exposureBreach
-                          ? 'bg-[#DC2626]'
-                          : limitUsage.exposurePct > 75
-                            ? 'bg-[#D97706]'
-                            : 'bg-[var(--accent)]'
-                      }`}
-                      style={{ width: `${limitUsage.exposurePct}%` }}
-                    />
-                  </div>
-                </div>
+              {/* Animated Circular Ring Meters (#14 Ring Meter) */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <RingMeter
+                  label="Daily loss used"
+                  percent={limitUsage.lossPct}
+                  breach={limitUsage.lossBreach}
+                />
+                <RingMeter
+                  label="Exposure used"
+                  percent={limitUsage.exposurePct}
+                  breach={limitUsage.exposureBreach}
+                />
               </div>
 
               {/* Sticky Primary Save Receipt CTA — always visible above the fold */}
@@ -641,20 +621,25 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
                   type="button"
                   onClick={handleSave}
                   disabled={!calc.ok || saving || !acknowledged}
-                  className="btn-primary w-full"
+                  className={`btn-primary w-full ${justSaved ? 'micro-pop' : ''}`}
                 >
-                  <FileCheck2 className="w-4 h-4" />
-                  {saving ? 'Saving...' : 'Save receipt'}
+                  {justSaved ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Saved to Journal!</span>
+                    </>
+                  ) : (
+                    <>
+                      <FileCheck2 className="w-4 h-4" />
+                      <span>{saving ? 'Saving...' : 'Save receipt'}</span>
+                    </>
+                  )}
                 </button>
-
-                {savedNotice && (
-                  <div className="badge-ok rounded-xl p-2 text-xs font-medium text-center" role="status">
-                    {savedNotice}
-                  </div>
-                )}
               </div>
 
-              <FlagList flags={flags} />
+              <div className={flags.length > 0 ? 'micro-pop' : ''}>
+                <FlagList flags={flags} />
+              </div>
 
               <button
                 type="button"
@@ -663,11 +648,20 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
                 className="btn-ghost w-full text-xs"
               >
                 <Sparkles className="w-4 h-4 text-[var(--accent)]" />
-                {aiLoading
-                  ? 'Generating explanation...'
-                  : settings.aiEnabled
-                    ? 'Explain this risk summary'
-                    : 'Show built-in summary (AI off)'}
+                {aiLoading ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span>Thinking</span>
+                    <span className="typing-dots inline-flex items-center gap-1" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </span>
+                ) : settings.aiEnabled ? (
+                  'Explain this risk summary'
+                ) : (
+                  'Show built-in summary (AI off)'
+                )}
               </button>
               {aiText && (
                 <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.03] dark:bg-white/[0.05] text-xs leading-relaxed">
@@ -701,6 +695,20 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
         stop={tradeInput.stop}
         target={tradeInput.target}
       />
+
+      {/* Floating Save Success Toast (#41 Toast) */}
+      {savedNotice && (
+        <div
+          className="micro-toast rounded-full px-4 py-2.5 bg-[#0F172A] text-white text-xs font-semibold shadow-2xl border border-white/15 inline-flex items-center gap-2"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="w-5 h-5 rounded-full bg-[#16A34A] inline-flex items-center justify-center shrink-0">
+            <Check className="w-3 h-3 text-white" />
+          </span>
+          <span>{savedNotice}</span>
+        </div>
+      )}
     </div>
   );
 };

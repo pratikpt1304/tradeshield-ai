@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tradeshield-ai-v9';
+const CACHE_NAME = 'tradeshield-ai-v10';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {

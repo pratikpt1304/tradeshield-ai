@@ -132,7 +132,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </div>
 
       {error && isSignUp === formIsSignUp && (
-        <div className="badge-breach rounded-2xl p-2.5 text-xs flex items-start gap-2" role="alert">
+        <div key={error} className="micro-shake badge-breach rounded-2xl p-2.5 text-xs flex items-start gap-2" role="alert">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
