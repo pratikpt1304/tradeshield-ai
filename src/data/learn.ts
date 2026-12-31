@@ -199,6 +199,61 @@ export const PLAYBOOK_CHAPTERS: PlaybookChapter[] = [
       explanation: 'Market makers widen spreads ahead of high-impact news to account for sudden price jumps.',
     },
   },
+  {
+    id: 'position-sizing',
+    number: '07',
+    category: 'Core Mechanics',
+    readMinutes: 3,
+    title: 'Position Sizing & the 1% Rule',
+    subtitle: 'Decide risk first, let that pick your lots',
+    gradient: 'linear-gradient(145deg, #06B6D4 0%, #0284C7 58%, #0C4A6E 100%)',
+    summary:
+      'Disciplined traders never start by guessing lot size — they start by choosing the maximum rupee loss they can tolerate on one idea.',
+    paragraphs: [
+      'A classic educational rule of thumb is risking only a small fixed fraction (such as 0.5% to 1%) of learning capital on a single paper trade. That way even a string of 5 losses leaves your account intact.',
+      'Once you know your stop distance in rupees per lot (including estimated costs), dividing your risk budget by per-lot risk tells you the largest lot count that fits your plan.',
+    ],
+    keyTakeaways: [
+      'Lots ≈ Risk Budget ÷ (Stop Distance × Units × FX Rate + Per-Lot Costs).',
+      'Smaller size keeps emotions calm and makes following a stop-loss far easier.',
+    ],
+    example: 'Risk budget ₹600 with ₹300 planned loss per lot → maximum 2 lots.',
+    quiz: {
+      question: 'With a ₹1,000 max risk budget and ₹500 loss per lot (incl. costs), how many lots fit your plan?',
+      options: ['2 lots', '5 lots', '10 lots'],
+      correctIndex: 0,
+      explanation: '₹1,000 ÷ ₹500 per lot = 2 lots maximum to stay within your planned risk budget.',
+    },
+  },
+  {
+    id: 'trading-plan',
+    number: '08',
+    category: 'Safety & Regulation',
+    readMinutes: 2,
+    title: 'Writing a Decision Plan',
+    subtitle: 'How Risk Receipts turn habits into data',
+    gradient: 'linear-gradient(145deg, #10B981 0%, #059669 58%, #064E3B 100%)',
+    summary:
+      'A good trade is measured by whether you followed your written rules — not solely by whether it ended in a win or loss.',
+    paragraphs: [
+      'Before entering any simulation, write down three essentials: why you are taking it, where you will exit if wrong (stop), and what emotional state you are in.',
+      'Comparing saved Risk & Behaviour Receipts with actual outcomes in your Journal reveals patterns you would never notice from memory alone.',
+    ],
+    keyTakeaways: [
+      'A losing trade that followed your rules is still a disciplined decision.',
+      'A winning trade entered on FOMO reinforces dangerous habits.',
+    ],
+    quiz: {
+      question: 'What is the main purpose of saving a Risk & Behaviour Receipt before acting?',
+      options: [
+        'To guarantee the trade makes a profit',
+        'To record your rationale, assumptions, loss estimate, and warnings for honest review',
+        'To replace a regulated broker or adviser',
+      ],
+      correctIndex: 1,
+      explanation: 'Receipts measure decision quality and rule adherence, never guaranteeing safety or profit.',
+    },
+  },
 ];
 
 export const OFFICIAL_RESOURCES = [
@@ -222,4 +277,68 @@ export const OFFICIAL_RESOURCES = [
     url: 'https://www.nism.ac.in/ideathon/',
     note: 'Educational resources on informed investing and investor behaviour.',
   },
+];
+
+export interface GlossaryTerm {
+  term: string;
+  definition: string;
+}
+
+export const FOREX_GLOSSARY: GlossaryTerm[] = [
+  {
+    term: 'Lot Size',
+    definition: 'Standardised contract quantity per lot (e.g., 1,000 USD for USD/INR, or 100,000 JPY for JPY/INR).',
+  },
+  {
+    term: 'Tick Size',
+    definition: 'Minimum allowed price movement for a contract (₹0.0025 for INR pairs, 0.0001 USD for EUR/USD).',
+  },
+  {
+    term: 'Quote Unit',
+    definition: 'Number of base-currency units a price represents (1 for most pairs; 100 for JPY/INR).',
+  },
+  {
+    term: 'Notional Exposure',
+    definition: 'Full market value controlled by your position (Entry × Units × FX rate to INR).',
+  },
+  {
+    term: 'Margin',
+    definition: 'Deposit required to hold a derivative position — NOT your maximum possible loss.',
+  },
+  {
+    term: 'Spread',
+    definition: 'Gap between buy (ask) and sell (bid) quotes; an immediate built-in cost on entry/exit.',
+  },
+  {
+    term: 'Slippage',
+    definition: 'Difference between your expected stop/entry price and the actual executed price.',
+  },
+  {
+    term: 'Gap Risk',
+    definition: 'Risk that price jumps past your stop-loss between market close and next open.',
+  },
+  {
+    term: 'Reward : Risk (R:R)',
+    definition: 'Potential net reward divided by planned net loss after estimated costs.',
+  },
+  {
+    term: 'Drawdown',
+    definition: 'Peak-to-trough drop in cumulative paper P&L; measures downside pain during losing streaks.',
+  },
+  {
+    term: 'FEMA',
+    definition: 'Foreign Exchange Management Act — governs permitted forex transactions for Indian residents.',
+  },
+  {
+    term: 'ETP',
+    definition: 'Electronic Trading Platform — must be RBI-authorised for permitted OTC forex transactions.',
+  },
+];
+
+export const SAFETY_CHECKLIST: string[] = [
+  'I verified this instrument and platform are permitted under Indian rules.',
+  'I set my stop-loss and calculated exact INR loss BEFORE thinking about reward.',
+  'My planned loss fits comfortably inside my personal daily loss limit.',
+  'I am NOT acting on urgency, FOMO, a social-media tip, or trying to recover a recent loss.',
+  'I checked for upcoming RBI / US Fed / CPI / NFP news that could widen spreads or gap price.',
 ];

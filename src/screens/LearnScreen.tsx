@@ -2,16 +2,21 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
   BookOpen,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   ExternalLink,
+  Search,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
 import {
+  FOREX_GLOSSARY,
   OFFICIAL_RESOURCES,
   PLAYBOOK_CHAPTERS,
+  SAFETY_CHECKLIST,
   type PlaybookChapter,
 } from '../data/learn';
 
@@ -28,6 +33,8 @@ export const LearnScreen: React.FC = () => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [checkedItems, setCheckedItems] = useState<number[]>([]);
+  const [glossaryQuery, setGlossaryQuery] = useState('');
 
   const activeIndex = activeId ? PLAYBOOK_CHAPTERS.findIndex((c) => c.id === activeId) : -1;
   const activeChapter = activeIndex >= 0 ? PLAYBOOK_CHAPTERS[activeIndex] : null;
@@ -335,6 +342,87 @@ export const LearnScreen: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Interactive Pre-Trade Safety Checklist */}
+      <section className="glass-card p-5 flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ClipboardCheck className="w-5 h-5 text-[var(--accent)]" />
+            <h2 className="text-base font-bold">Pre-Trade Safety Checklist</h2>
+          </div>
+          <span
+            className={`text-xs font-bold tabular-nums px-2.5 py-1 rounded-full ${
+              checkedItems.length === SAFETY_CHECKLIST.length ? 'badge-ok' : 'badge-caution'
+            }`}
+          >
+            Readiness: {checkedItems.length} / {SAFETY_CHECKLIST.length}
+          </span>
+        </div>
+        <div className="flex flex-col gap-2">
+          {SAFETY_CHECKLIST.map((item, idx) => {
+            const checked = checkedItems.includes(idx);
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() =>
+                  setCheckedItems((prev) =>
+                    prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx],
+                  )
+                }
+                className={`text-left px-3.5 py-2.5 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 cursor-pointer transition-all ${
+                  checked
+                    ? 'badge-ok font-medium'
+                    : 'bg-black/[0.02] dark:bg-white/[0.04] border-[var(--glass-outline)] hover:border-[var(--accent)]'
+                }`}
+                aria-pressed={checked}
+              >
+                <CheckCircle2
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${checked ? '' : 'opacity-35'}`}
+                />
+                <span>{item}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Searchable Quick Forex Glossary */}
+      <section className="glass-card p-5 flex flex-col gap-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <BookMarked className="w-5 h-5 text-[var(--accent)]" />
+            <h2 className="text-base font-bold">Quick Forex Glossary</h2>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
+            <input
+              type="search"
+              value={glossaryQuery}
+              onChange={(e) => setGlossaryQuery(e.target.value)}
+              placeholder="Search term..."
+              className="glass-input text-xs min-h-[38px]"
+              style={{ paddingLeft: '2.4rem' }}
+              aria-label="Search glossary"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {FOREX_GLOSSARY.filter((g) => {
+            const q = glossaryQuery.trim().toLowerCase();
+            if (!q) return true;
+            return g.term.toLowerCase().includes(q) || g.definition.toLowerCase().includes(q);
+          }).map((g) => (
+            <div
+              key={g.term}
+              className="rounded-2xl p-3.5 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]"
+            >
+              <div className="text-sm font-bold text-[var(--accent)]">{g.term}</div>
+              <p className="text-xs muted mt-1 leading-relaxed">{g.definition}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Official Reference Library */}
       <section className="glass-card p-5 flex flex-col gap-3">
