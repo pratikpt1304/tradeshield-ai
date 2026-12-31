@@ -1,0 +1,279 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following per-user data structures
+// for TradeShield AI (Firebase Spark plan; no Cloud Functions):
+//
+// Collection: users
+// Document ID: {userId} (must match request.auth.uid)
+// Fields (all optional):
+//   - displayName: string (0..120 chars) - user's display name
+//   - updatedAt: timestamp or ISO 8601 date string (<= 64 chars)
+//   - lastInstrument: string (1..20 chars) - last selected FX pair (e.g., "USD/INR")
+//   - lastLots: number (> 0 and <= 100000) - last selected lot size
+//
+// Subcollection: users/{userId}/settings
+// Document ID: {settingId} (typically "preferences", 1..64 chars)
+// Fields (all optional):
+//   - theme: string in ['system', 'light', 'dark']
+//   - dailyLossLimitInr: number (>= 0 and <= 1000000000)
+//   - maxExposureInr: number (>= 0 and <= 100000000000)
+//   - maxTradesPerDay: number (>= 0 and <= 10000)
+//   - coolingOffMinutes: number (>= 0 and <= 10080)
+//   - aiEnabled: bool
+//   - updatedAt: timestamp or ISO 8601 date string (<= 64 chars)
+//
+// Subcollection: users/{userId}/receipts
+// Document ID: {receiptId} (1..128 chars)
+// Fields:
+//   - id: string (required, 1..128 chars, immutable on update)
+//   - timestamp: timestamp or ISO 8601 date string (required, <= 64 chars, immutable on update)
+//   - instrument: string (required, 1..20 chars)
+//   - direction: string in ['BUY', 'SELL'] (required)
+//   - entry: number (> 0 and <= 10000000) or null (optional)
+//   - stop: number (> 0 and <= 10000000) or null (optional)
+//   - target: number (> 0 and <= 10000000) or null (optional)
+//   - lots: number (> 0 and <= 100000) or null (optional)
+//   - costsInr: number (>= 0 and <= 100000000) or null (optional)
+//   - fxRateToInr: number (> 0 and <= 1000000) or null (optional)
+//   - dataStatus: string (1..40 chars) (optional)
+//   - rationale: string (0..2000 chars) (optional)
+//   - assumptions: string (0..2000 chars) or list (<= 20 items) (optional)
+//   - plannedLossInr: number (>= 0 and <= 100000000000) or null (optional)
+//   - plannedRewardInr: number (>= 0 and <= 100000000000) or null (optional)
+//   - notionalInr: number (>= 0 and <= 1000000000000) or null (optional)
+//   - riskReward: number (>= 0 and <= 100000) or null (optional)
+//   - warnings: list (<= 30 items) (optional)
+//   - acknowledged: bool (optional)
+//   - emotion: string (0..60 chars) or null (optional)
+//   - outcome: string (0..60 chars) or null (optional)
+//   - realizedPnlInr: number (>= -100000000000 and <= 100000000000) or null (optional)
+//   - planFollowed: bool or null (optional)
+//   - source: string (0..60 chars) or null (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() <= 64 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidTimestampOrDate(value) {
+      return (value is timestamp) || isValidDateString(value);
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number &&
+         data[field] >= minVal &&
+         data[field] <= maxVal);
+    }
+
+    function isValidOptionalPositiveNumber(data, field, maxVal) {
+      return !(field in data) ||
+        (data[field] is number &&
+         data[field] > 0 &&
+         data[field] <= maxVal);
+    }
+
+    function isValidOptionalNullableNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is number &&
+         data[field] >= minVal &&
+         data[field] <= maxVal);
+    }
+
+    function isValidOptionalNullablePositiveNumber(data, field, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is number &&
+         data[field] > 0 &&
+         data[field] <= maxVal);
+    }
+
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators (used in both create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields([
+          'displayName',
+          'updatedAt',
+          'lastInstrument',
+          'lastLots'
+        ]) &&
+        isValidOptionalString(data, 'displayName', 0, 120) &&
+        (!('updatedAt' in data) || isValidTimestampOrDate(data.updatedAt)) &&
+        isValidOptionalString(data, 'lastInstrument', 1, 20) &&
+        isValidOptionalPositiveNumber(data, 'lastLots', 100000);
+    }
+
+    function isValidSettings(data) {
+      return hasOnlyAllowedFields([
+          'theme',
+          'dailyLossLimitInr',
+          'maxExposureInr',
+          'maxTradesPerDay',
+          'coolingOffMinutes',
+          'aiEnabled',
+          'updatedAt'
+        ]) &&
+        (!('theme' in data) || data.theme in ['system', 'light', 'dark']) &&
+        isValidOptionalNumber(data, 'dailyLossLimitInr', 0, 1000000000) &&
+        isValidOptionalNumber(data, 'maxExposureInr', 0, 100000000000) &&
+        isValidOptionalNumber(data, 'maxTradesPerDay', 0, 10000) &&
+        isValidOptionalNumber(data, 'coolingOffMinutes', 0, 10080) &&
+        (!('aiEnabled' in data) || data.aiEnabled is bool) &&
+        (!('updatedAt' in data) || isValidTimestampOrDate(data.updatedAt));
+    }
+
+    function isValidReceipt(data) {
+      return hasRequiredFields(['id', 'timestamp', 'instrument', 'direction']) &&
+        hasOnlyAllowedFields([
+          'id',
+          'timestamp',
+          'instrument',
+          'direction',
+          'entry',
+          'stop',
+          'target',
+          'lots',
+          'costsInr',
+          'fxRateToInr',
+          'dataStatus',
+          'rationale',
+          'assumptions',
+          'plannedLossInr',
+          'plannedRewardInr',
+          'notionalInr',
+          'riskReward',
+          'warnings',
+          'acknowledged',
+          'emotion',
+          'outcome',
+          'realizedPnlInr',
+          'planFollowed',
+          'source'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        isValidTimestampOrDate(data.timestamp) &&
+        data.instrument is string && data.instrument.size() > 0 && data.instrument.size() <= 20 &&
+        data.direction in ['BUY', 'SELL'] &&
+        isValidOptionalNullablePositiveNumber(data, 'entry', 10000000) &&
+        isValidOptionalNullablePositiveNumber(data, 'stop', 10000000) &&
+        isValidOptionalNullablePositiveNumber(data, 'target', 10000000) &&
+        isValidOptionalNullablePositiveNumber(data, 'lots', 100000) &&
+        isValidOptionalNullableNumber(data, 'costsInr', 0, 100000000) &&
+        isValidOptionalNullablePositiveNumber(data, 'fxRateToInr', 1000000) &&
+        isValidOptionalString(data, 'dataStatus', 1, 40) &&
+        isValidOptionalString(data, 'rationale', 0, 2000) &&
+        (!('assumptions' in data) ||
+          (data.assumptions is string && data.assumptions.size() <= 2000) ||
+          isValidList(data.assumptions, 20)) &&
+        isValidOptionalNullableNumber(data, 'plannedLossInr', 0, 100000000000) &&
+        isValidOptionalNullableNumber(data, 'plannedRewardInr', 0, 100000000000) &&
+        isValidOptionalNullableNumber(data, 'notionalInr', 0, 1000000000000) &&
+        isValidOptionalNullableNumber(data, 'riskReward', 0, 100000) &&
+        (!('warnings' in data) || isValidList(data.warnings, 30)) &&
+        (!('acknowledged' in data) || data.acknowledged is bool) &&
+        isValidOptionalNullableString(data, 'emotion', 0, 60) &&
+        isValidOptionalNullableString(data, 'outcome', 0, 60) &&
+        isValidOptionalNullableNumber(data, 'realizedPnlInr', -100000000000, 100000000000) &&
+        (!('planFollowed' in data) || data.planFollowed == null || data.planFollowed is bool) &&
+        isValidOptionalNullableString(data, 'source', 0, 60);
+    }
+
+    // ===============================================================
+    // Per-User Collections
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      // User preferences and risk limits (e.g., settingId == "preferences")
+      match /settings/{settingId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          settingId.size() <= 64 &&
+          isValidSettings(request.resource.data);
+        allow update: if isOwner(userId) &&
+          settingId.size() <= 64 &&
+          isValidSettings(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Risk & Behaviour Receipts / paper-trade journal entries
+      // Supports orderBy('timestamp', 'desc') queries for the owner.
+      match /receipts/{receiptId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          receiptId.size() <= 128 &&
+          isValidReceipt(request.resource.data);
+        allow update: if isOwner(userId) &&
+          receiptId.size() <= 128 &&
+          areImmutableFieldsUnchanged(['id', 'timestamp']) &&
+          isValidReceipt(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

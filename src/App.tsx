@@ -1,0 +1,366 @@
+import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import type {
+  AppRoute,
+  InstrumentCode,
+  Receipt,
+  ThemeMode,
+  UserProfileMeta,
+  UserSettings,
+} from './types/trade';
+import {
+  auth,
+  isFirebaseConfigured,
+  signInWithEmail,
+  signInWithGoogleAccount,
+  signOutAccount,
+  signUpWithEmail,
+} from './lib/firebase';
+import {
+  DEFAULT_META,
+  DEFAULT_SETTINGS,
+  patchReceipt,
+  purgeLegacyLocalStorage,
+  removeReceipt,
+  saveUserMeta,
+  saveUserSettings,
+  subscribeUserMeta,
+  subscribeUserReceipts,
+  subscribeUserSettings,
+  upsertReceipt,
+} from './lib/storage';
+import { parseJournalCsv, SAMPLE_CSV_TEMPLATE } from './lib/csv';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { Layout } from './components/Layout';
+import { LandingPage } from './screens/LandingPage';
+import { LoginScreen } from './screens/LoginScreen';
+import { CheckScreen } from './screens/CheckScreen';
+import { JournalScreen } from './screens/JournalScreen';
+import { InsightsScreen } from './screens/InsightsScreen';
+import { LearnScreen } from './screens/LearnScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+
+function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
+  if (mode === 'light' || mode === 'dark') return mode;
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+type ViewState = 'landing' | 'login' | 'app';
+
+const VALID_ROUTES: AppRoute[] = ['check', 'journal', 'insights', 'learn', 'settings'];
+
+function getInitialNavState(): { view: ViewState; route: AppRoute; isDemoMode: boolean } {
+  if (typeof window === 'undefined') {
+    return { view: 'landing', route: 'check', isDemoMode: false };
+  }
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (hash === 'login') {
+    return { view: 'login', route: 'check', isDemoMode: false };
+  }
+  if (hash.startsWith('demo/')) {
+    const r = hash.slice(5) as AppRoute;
+    return { view: 'app', route: VALID_ROUTES.includes(r) ? r : 'check', isDemoMode: true };
+  }
+  if (VALID_ROUTES.includes(hash as AppRoute)) {
+    return { view: 'app', route: hash as AppRoute, isDemoMode: false };
+  }
+  return { view: 'landing', route: 'check', isDemoMode: false };
+}
+
+export const App: React.FC = () => {
+  const initial = getInitialNavState();
+  const [view, setView] = useState<ViewState>(initial.view);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(initial.isDemoMode);
+  const [route, setRoute] = useState<AppRoute>(initial.route);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(!isFirebaseConfigured || !auth);
+  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [demoReceipts, setDemoReceipts] = useState<Receipt[]>(() =>
+    initial.isDemoMode ? parseJournalCsv(SAMPLE_CSV_TEMPLATE).imported : [],
+  );
+  const [meta, setMeta] = useState<UserProfileMeta>(DEFAULT_META);
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() =>
+    resolveTheme(DEFAULT_SETTINGS.theme),
+  );
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const pwa = usePwaInstall();
+
+  // Remove any legacy localStorage keys — zero user data stored locally
+  useEffect(() => {
+    purgeLegacyLocalStorage();
+  }, []);
+
+  // Sync navigation state to URL hash only (no browser storage of user data)
+  useEffect(() => {
+    const nextHash =
+      view === 'landing'
+        ? ''
+        : view === 'login'
+          ? '#login'
+          : isDemoMode
+            ? `#demo/${route}`
+            : `#${route}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash || window.location.pathname + window.location.search);
+    }
+  }, [view, route, isDemoMode]);
+
+  // Apply theme to document root
+  useEffect(() => {
+    const update = () => {
+      const next = resolveTheme(settings.theme);
+      setResolvedTheme(next);
+      document.documentElement.setAttribute('data-theme', next);
+    };
+    update();
+    if (settings.theme === 'system' && typeof window !== 'undefined') {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', update);
+      return () => mq.removeEventListener('change', update);
+    }
+  }, [settings.theme]);
+
+  // Real-time Firebase Auth listener
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) return;
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+      if (!nextUser) {
+        setReceipts([]);
+        setSettings(DEFAULT_SETTINGS);
+        setMeta(DEFAULT_META);
+        setSyncError(null);
+        return;
+      }
+      if (window.location.hash.startsWith('#demo/')) {
+        return;
+      }
+      setIsDemoMode(false);
+      setView((prev) => (prev === 'login' ? 'app' : prev));
+    });
+    return () => unsub();
+  }, []);
+
+  // Real-time cross-device Firestore subscriptions for authenticated users
+  useEffect(() => {
+    if (!user || isDemoMode) return;
+    const onErr = (err: Error) => {
+      setSyncError(`Cloud sync error: ${err.message}`);
+    };
+    const unsubReceipts = subscribeUserReceipts(
+      user.uid,
+      (rows) => {
+        setReceipts(rows);
+        setSyncError(null);
+      },
+      onErr,
+    );
+    const unsubSettings = subscribeUserSettings(user.uid, setSettings, onErr);
+    const unsubMeta = subscribeUserMeta(user.uid, setMeta, onErr);
+    return () => {
+      unsubReceipts();
+      unsubSettings();
+      unsubMeta();
+    };
+  }, [user, isDemoMode]);
+
+  const activeReceipts = isDemoMode ? demoReceipts : receipts;
+
+  const enterJudgeDemo = () => {
+    setDemoReceipts(parseJournalCsv(SAMPLE_CSV_TEMPLATE).imported);
+    setIsDemoMode(true);
+    setRoute('check');
+    setView('app');
+  };
+
+  const handleExitDemoOrSignOut = async () => {
+    if (isDemoMode) {
+      setIsDemoMode(false);
+      setDemoReceipts([]);
+      setView('login');
+      return;
+    }
+    await signOutAccount();
+    setUser(null);
+    setReceipts([]);
+    setSettings(DEFAULT_SETTINGS);
+    setMeta(DEFAULT_META);
+    setView('login');
+  };
+
+  const handleSaveReceipt = async (receipt: Receipt) => {
+    if (isDemoMode) {
+      setDemoReceipts((prev) =>
+        [receipt, ...prev].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+      );
+      return;
+    }
+    if (!user) return;
+    await upsertReceipt(user.uid, receipt);
+  };
+
+  const handlePatchReceipt = async (
+    receiptId: string,
+    updates: Partial<Pick<Receipt, 'outcome' | 'emotion' | 'realizedPnlInr' | 'planFollowed'>>,
+  ) => {
+    if (isDemoMode) {
+      setDemoReceipts((prev) =>
+        prev.map((r) => (r.id === receiptId ? { ...r, ...updates } : r)),
+      );
+      return;
+    }
+    if (!user) return;
+    await patchReceipt(user.uid, receiptId, updates);
+  };
+
+  const handleDeleteReceipt = async (receiptId: string) => {
+    if (isDemoMode) {
+      setDemoReceipts((prev) => prev.filter((r) => r.id !== receiptId));
+      return;
+    }
+    if (!user) return;
+    await removeReceipt(user.uid, receiptId);
+  };
+
+  const handleImportReceipts = async (newItems: Receipt[]) => {
+    if (isDemoMode) {
+      setDemoReceipts((prev) =>
+        [...newItems, ...prev].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+      );
+      return;
+    }
+    if (!user) return;
+    await Promise.all(newItems.map((item) => upsertReceipt(user.uid, item)));
+  };
+
+  const handleSaveSettings = async (next: UserSettings) => {
+    setSettings(next);
+    if (!isDemoMode && user) {
+      await saveUserSettings(user.uid, next);
+    }
+  };
+
+  const handleToggleTheme = (next: ThemeMode) => {
+    void handleSaveSettings({ ...settings, theme: next, updatedAt: new Date().toISOString() });
+  };
+
+  const handleInstrumentOrLotsChange = (lastInstrument: InstrumentCode, lastLots: number) => {
+    const nextMeta = { lastInstrument, lastLots, updatedAt: new Date().toISOString() };
+    setMeta(nextMeta);
+    if (!isDemoMode && user) {
+      void saveUserMeta(user.uid, nextMeta);
+    }
+  };
+
+  const authLabel = isDemoMode
+    ? 'Judge Demo Mode'
+    : user?.email ?? 'Cloud Synced';
+
+  if (view === 'app' && !isDemoMode && !authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="glass-surface rounded-2xl px-6 py-4 text-sm font-medium muted">
+          Connecting to Firebase...
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'landing') {
+    return (
+      <LandingPage
+        onLaunchApp={() => setView(user ? 'app' : 'login')}
+        onTryDemo={enterJudgeDemo}
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={handleToggleTheme}
+        pwa={pwa}
+      />
+    );
+  }
+
+  if ((view === 'login' && !user) || (view === 'app' && !isDemoMode && !user)) {
+    return (
+      <LoginScreen
+        onBack={() => setView('landing')}
+        onEmailSignIn={async (email, password) => {
+          await signInWithEmail(email, password);
+          setIsDemoMode(false);
+          setView('app');
+        }}
+        onEmailSignUp={async (email, password) => {
+          await signUpWithEmail(email, password);
+          setIsDemoMode(false);
+          setView('app');
+        }}
+        onGoogleSignIn={async () => {
+          await signInWithGoogleAccount();
+          setIsDemoMode(false);
+          setView('app');
+        }}
+        onJudgeDemo={enterJudgeDemo}
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={handleToggleTheme}
+      />
+    );
+  }
+
+  return (
+    <Layout
+      route={route}
+      onNavigate={setRoute}
+      onOpenLanding={() => setView('landing')}
+      onSignOut={() => void handleExitDemoOrSignOut()}
+      isDemoMode={isDemoMode}
+      resolvedTheme={resolvedTheme}
+      onToggleTheme={handleToggleTheme}
+      authLabel={authLabel}
+    >
+      {syncError && !isDemoMode && (
+        <div className="mb-4 badge-breach rounded-2xl px-4 py-2.5 text-xs font-medium" role="alert">
+          {syncError}
+        </div>
+      )}
+      {route === 'check' && (
+        <CheckScreen
+          history={activeReceipts}
+          settings={settings}
+          initialInstrument={meta.lastInstrument}
+          initialLots={meta.lastLots}
+          isDemoMode={isDemoMode}
+          onInstrumentOrLotsChange={handleInstrumentOrLotsChange}
+          onSaveReceipt={handleSaveReceipt}
+        />
+      )}
+      {route === 'journal' && (
+        <JournalScreen
+          receipts={activeReceipts}
+          onPatchReceipt={handlePatchReceipt}
+          onDeleteReceipt={handleDeleteReceipt}
+          onImportReceipts={handleImportReceipts}
+        />
+      )}
+      {route === 'insights' && <InsightsScreen receipts={activeReceipts} />}
+      {route === 'learn' && <LearnScreen />}
+      {route === 'settings' && (
+        <SettingsScreen
+          settings={settings}
+          onSaveSettings={handleSaveSettings}
+          authUserEmail={isDemoMode ? 'Judge Demo (preview)' : (user?.email ?? null)}
+          isAnonymous={isDemoMode || (user?.isAnonymous ?? true)}
+          onGoogleSignIn={async () => {
+            await signInWithGoogleAccount();
+            setIsDemoMode(false);
+          }}
+          onSignOut={handleExitDemoOrSignOut}
+        />
+      )}
+    </Layout>
+  );
+};
+
+export default App;
