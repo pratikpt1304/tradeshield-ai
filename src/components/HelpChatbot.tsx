@@ -21,6 +21,13 @@ const WELCOME_MSG: ChatMessage = {
   text: 'Hi! I am **ShieldBot** — your TradeShield AI guide & helpline assistant. Ask me how to use any feature, clarify a forex/risk term, or get official RBI / SEBI verification links.',
 };
 
+const MATRIX_GLYPHS = '01₹%$#@*<>+=~';
+const THINK_PHASES = [
+  'Analyzing query...',
+  'Scanning glossary & rules...',
+  'Composing clear reply...',
+];
+
 function renderFormatted(text: string): React.ReactNode {
   return text.split('\n').map((line, i) => {
     const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -47,22 +54,115 @@ function renderFormatted(text: string): React.ReactNode {
   });
 }
 
+/**
+ * Matrix-style scrambling thinking loader with elapsed timer and status cycle.
+ */
+const MatrixThinkingBubble: React.FC = () => {
+  const [tick, setTick] = useState(0);
+  const [lines, setLines] = useState<string[]>([
+    '0101 ₹10% <> 1011',
+    '1100 #FEMA 0101 +',
+    '0011 %RISK 1101 ~',
+  ]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setTick((t) => t + 1);
+      setLines([0, 1, 2].map(() =>
+        Array.from({ length: 18 }, () =>
+          MATRIX_GLYPHS[Math.floor(Math.random() * MATRIX_GLYPHS.length)],
+        ).join(''),
+      ));
+    }, 85);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const phase = THINK_PHASES[Math.min(THINK_PHASES.length - 1, Math.floor(tick / 5))];
+  const secs = ((tick * 85) / 1000).toFixed(1);
+
+  return (
+    <div
+      className="self-start max-w-[88%] rounded-2xl rounded-bl-sm px-3.5 py-2.5 border border-[#0EA5E9]/35 bg-[#071224] text-[#38BDF8] shadow-[0_0_18px_rgba(14,165,233,0.18)] flex flex-col gap-1.5"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between gap-3 text-[10px] font-semibold">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="micro-beacon text-[#38BDF8]" aria-hidden="true" />
+          <span>{phase}</span>
+        </span>
+        <span className="tabular-nums text-sky-300/80">{secs}s</span>
+      </div>
+      <div className="font-mono text-[10px] leading-[1.25] tracking-[0.14em] text-[#7DD3FC]/80 select-none overflow-hidden">
+        <div className="truncate opacity-90">{lines[0]}</div>
+        <div className="truncate opacity-65">{lines[1]}</div>
+        <div className="truncate opacity-40">{lines[2]}</div>
+      </div>
+    </div>
+  );
+};
+
 export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [loading, setLoading] = useState(false);
+  const [typingState, setTypingState] = useState<{ msgId: string; shown: string } | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const typeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeTimerRef.current !== null) {
+        window.clearInterval(typeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (open) {
       endRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, open, loading]);
+  }, [messages, open, loading, typingState?.shown]);
+
+  const startTypewriter = (reply: ChatMessage) => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    setMessages((prev) => [...prev, reply]);
+    if (prefersReduced) {
+      setTypingState(null);
+      return;
+    }
+
+    const full = reply.text;
+    let cursor = 0;
+    const step = full.length > 260 ? 5 : full.length > 140 ? 3 : 2;
+    setTypingState({ msgId: reply.id, shown: '' });
+
+    if (typeTimerRef.current !== null) {
+      window.clearInterval(typeTimerRef.current);
+    }
+
+    typeTimerRef.current = window.setInterval(() => {
+      cursor = Math.min(full.length, cursor + step);
+      const slice = full.slice(0, cursor);
+      if (cursor >= full.length) {
+        if (typeTimerRef.current !== null) {
+          window.clearInterval(typeTimerRef.current);
+          typeTimerRef.current = null;
+        }
+        setTypingState(null);
+      } else {
+        setTypingState({ msgId: reply.id, shown: slice });
+      }
+    }, 18);
+  };
 
   const send = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || loading || typingState) return;
     setInput('');
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -71,10 +171,18 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
     };
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
+    const startedAt = Date.now();
     try {
       const reply = await askShieldBot(trimmed, aiEnabled);
-      setMessages((prev) => [...prev, reply]);
-    } finally {
+      // Ensure the Matrix thinking animation runs briefly even for instant offline KB answers
+      const elapsed = Date.now() - startedAt;
+      const minThinkMs = 1150;
+      if (elapsed < minThinkMs) {
+        await new Promise((resolve) => window.setTimeout(resolve, minThinkMs - elapsed));
+      }
+      setLoading(false);
+      startTypewriter(reply);
+    } catch {
       setLoading(false);
     }
   };
@@ -134,57 +242,60 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 text-xs leading-relaxed">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-              >
+            {messages.map((m) => {
+              const isCurrentlyTyping = typingState?.msgId === m.id;
+              const displayedText = isCurrentlyTyping ? typingState.shown : m.text;
+              return (
                 <div
-                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 ${
-                    m.role === 'user'
-                      ? 'bg-[var(--accent)] text-white rounded-br-sm'
-                      : 'bg-black/[0.04] dark:bg-white/[0.07] border border-[var(--glass-outline)] rounded-bl-sm'
-                  }`}
+                  key={m.id}
+                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
                 >
-                  {renderFormatted(m.text)}
-                  {m.links && m.links.length > 0 && (
-                    <div className="mt-2 pt-2 border-t border-[var(--glass-outline)] flex flex-col gap-1.5">
-                      {m.links.map((lk) => (
-                        <a
-                          key={lk.url}
-                          href={lk.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
-                        >
-                          <ExternalLink className="w-3 h-3 shrink-0" />
-                          <span>{lk.label}</span>
-                        </a>
-                      ))}
+                  <div
+                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 ${
+                      m.role === 'user'
+                        ? 'bg-[var(--accent)] text-white rounded-br-sm'
+                        : 'bg-black/[0.04] dark:bg-white/[0.07] border border-[var(--glass-outline)] rounded-bl-sm'
+                    }`}
+                  >
+                    <div>
+                      {renderFormatted(displayedText)}
+                      {isCurrentlyTyping && (
+                        <span
+                          className="inline-block w-[2px] h-3.5 ml-0.5 align-middle bg-[var(--accent)] animate-pulse"
+                          aria-hidden="true"
+                        />
+                      )}
                     </div>
+                    {!isCurrentlyTyping && m.links && m.links.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-[var(--glass-outline)] flex flex-col gap-1.5 micro-pop">
+                        {m.links.map((lk) => (
+                          <a
+                            key={lk.url}
+                            href={lk.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                          >
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                            <span>{lk.label}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {!isCurrentlyTyping && m.role === 'assistant' && m.source && m.id !== 'welcome' && (
+                    <span className="text-[9px] muted mt-0.5 px-1">
+                      {m.source === 'ai' ? 'AI explanation' : 'Built-in guide & glossary'}
+                    </span>
                   )}
                 </div>
-                {m.role === 'assistant' && m.source && m.id !== 'welcome' && (
-                  <span className="text-[9px] muted mt-0.5 px-1">
-                    {m.source === 'ai' ? 'AI explanation' : 'Built-in guide & glossary'}
-                  </span>
-                )}
-              </div>
-            ))}
+              );
+            })}
 
-            {loading && (
-              <div className="self-start rounded-2xl px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.07] border border-[var(--glass-outline)] inline-flex items-center gap-2">
-                <span className="muted text-[11px]">Thinking</span>
-                <span className="typing-dots inline-flex items-center gap-0.5" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </div>
-            )}
+            {loading && <MatrixThinkingBubble />}
 
             {/* Quick Suggestion Chips */}
-            {messages.length === 1 && !loading && (
+            {messages.length === 1 && !loading && !typingState && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {QUICK_PROMPTS.map((qp) => (
                   <button
@@ -225,7 +336,7 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
             />
             <button
               type="submit"
-              disabled={!input.trim() || loading}
+              disabled={!input.trim() || loading || Boolean(typingState)}
               className="btn-primary min-w-[40px] min-h-[40px] p-0 shrink-0"
               aria-label="Send message"
             >
