@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   ExternalLink,
   MessageCircleQuestion,
+  RotateCcw,
   Send,
   ShieldCheck,
   Sparkles,
@@ -30,12 +31,15 @@ const THINK_PHASES = [
 
 function renderFormatted(text: string): React.ReactNode {
   return text.split('\n').map((line, i) => {
-    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const parts = line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
     return (
       <p key={i} className={i > 0 ? 'mt-1.5' : ''}>
         {parts.map((part, idx) => {
           if (part.startsWith('**') && part.endsWith('**')) {
             return <strong key={idx}>{part.slice(2, -2)}</strong>;
+          }
+          if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+            return <em key={idx} className="opacity-85">{part.slice(1, -1)}</em>;
           }
           if (part.startsWith('`') && part.endsWith('`')) {
             return (
@@ -203,10 +207,10 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
         </button>
       )}
 
-      {/* Floating Glass Chat Drawer */}
+      {/* Floating Glass Chat Drawer — high-opacity backdrop for razor-sharp readability */}
       {open && (
         <section
-          className="bottom-24 lg:bottom-6 right-3 left-3 sm:left-auto sm:right-6 sm:w-[370px] h-[500px] max-h-[72vh] z-[75] glass-surface rounded-[28px] border border-[var(--glass-border)] shadow-2xl flex flex-col overflow-hidden micro-pop"
+          className="bottom-24 lg:bottom-6 right-3 left-3 sm:left-auto sm:right-6 sm:w-[376px] h-[520px] max-h-[76vh] z-[75] rounded-[28px] border border-[var(--glass-outline)] bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-xl shadow-[0_24px_70px_rgba(15,23,42,0.28)] flex flex-col overflow-hidden micro-pop"
           style={{ position: 'fixed' }}
           role="dialog"
           aria-label="ShieldBot Help & Support Assistant"
@@ -230,14 +234,35 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="min-w-[34px] min-h-[34px] rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
-              aria-label="Close help chatbot"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeTimerRef.current !== null) {
+                      window.clearInterval(typeTimerRef.current);
+                      typeTimerRef.current = null;
+                    }
+                    setTypingState(null);
+                    setLoading(false);
+                    setMessages([WELCOME_MSG]);
+                  }}
+                  className="min-w-[32px] min-h-[32px] rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
+                  aria-label="Reset chat"
+                  title="Reset chat"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="min-w-[34px] min-h-[34px] rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Close help chatbot"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
@@ -296,13 +321,13 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
 
             {/* Quick Suggestion Chips */}
             {messages.length === 1 && !loading && !typingState && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
                 {QUICK_PROMPTS.map((qp) => (
                   <button
                     key={qp}
                     type="button"
                     onClick={() => void send(qp)}
-                    className="px-3 py-1.5 rounded-full text-[11px] font-medium border border-[var(--glass-outline)] bg-[var(--glass-bg-strong)] hover:border-[var(--accent)] cursor-pointer transition-colors"
+                    className="px-2.5 py-1 rounded-full text-[11px] font-medium border border-[var(--glass-outline)] bg-black/[0.03] dark:bg-white/[0.06] hover:border-[var(--accent)] cursor-pointer transition-colors"
                   >
                     {qp}
                   </button>
@@ -330,7 +355,7 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything (e.g. What is FEMA?)..."
+              placeholder="Ask anything (e.g. FEMA?)..."
               className="glass-input min-h-[40px] text-xs flex-1"
               maxLength={300}
             />

@@ -448,7 +448,7 @@ export const App: React.FC = () => {
         />
       )}
     </Layout>
-    <HelpChatbot aiEnabled={settings.aiEnabled} />
+    <HelpChatbot aiEnabled={settings.aiEnabled && !isDemoMode && Boolean(user)} />
     </>
   );
 };

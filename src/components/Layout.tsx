@@ -171,7 +171,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28 lg:pb-8 min-w-0 flex flex-col gap-6">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28 lg:pb-24 min-w-0 flex flex-col gap-6">
           <div className="flex-1">{children}</div>
           <footer className="pt-4 border-t border-[var(--glass-outline)] text-center text-[11px] muted">
             © 2026 TradeShield AI · Designed &amp; Developed by <strong className="text-[var(--text)]">Pratik Thorat and Team</strong>

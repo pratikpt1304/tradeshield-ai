@@ -29,13 +29,20 @@ interface KbAnswer {
   links?: Array<{ label: string; url: string }>;
 }
 
-function matchBuiltInKnowledge(raw: string): KbAnswer {
+export function matchBuiltInKnowledge(raw: string): KbAnswer {
   const q = raw.trim().toLowerCase();
 
-  // 1. Receipt / Journal / PDF support
-  if (q.includes('receipt') || q.includes('saved') || q.includes('kaha') || q.includes('where') || q.includes('pdf')) {
+  // 1. Trading advice / buy/sell refusal (highest safety priority!)
+  if (
+    q.includes('should i buy') ||
+    q.includes('should i sell') ||
+    q.includes('predict') ||
+    q.includes('tip') ||
+    q.includes('signal') ||
+    q.includes('profit guarantee')
+  ) {
     return {
-      text: 'Your saved receipts appear immediately in the **Journal** tab (2nd tab on the sidebar/bottom bar). For signed-in accounts, they are stored in Cloud Firestore under `users/{uid}/receipts` and sync across devices. Tap **View receipt** or **PDF** on any card to re-download the PDF.',
+      text: 'I cannot recommend buying/selling, predict prices, or promise profits. TradeShield AI is strictly for **investor education and paper trading**. Use the **Check** screen to calculate your planned INR loss, Reward : Risk ratio, and behavioural indicators before making any simulated decision.',
     };
   }
 
@@ -57,6 +64,13 @@ function matchBuiltInKnowledge(raw: string): KbAnswer {
     return {
       text: 'Under FEMA, Indian residents may undertake forex transactions only with RBI-authorised persons on authorised platforms or recognised stock exchanges. If you spot a suspicious tip channel, offshore forex/CFD app, or need grievance redressal against a SEBI-registered intermediary, use these official portals (remember: absence from the RBI Alert List does NOT prove authorisation):',
       links: HELPLINE_LINKS,
+    };
+  }
+
+  // 3. Receipt / Journal / PDF support (no bare "where" trap!)
+  if (q.includes('receipt') || q.includes('saved') || q.includes('kaha') || q.includes('pdf') || (q.includes('where') && q.includes('journal'))) {
+    return {
+      text: 'Your saved receipts appear immediately in the **Journal** tab (2nd tab on the sidebar/bottom bar). For signed-in accounts, they are stored in Cloud Firestore under `users/{uid}/receipts` and sync across devices. Tap **View receipt** or **PDF** on any card to re-download the PDF.',
     };
   }
 
@@ -99,20 +113,6 @@ function matchBuiltInKnowledge(raw: string): KbAnswer {
   if (q.includes('margin') && (q.includes('loss') || q.includes('max') || q.includes('vs'))) {
     return {
       text: '**Margin is NOT your maximum possible loss.** Margin is only a deposit required to hold a derivative position. Actual loss depends on the full notional size, stop distance, costs, and any slippage or overnight gap. Always size trades by your planned rupee loss at stop-loss.',
-    };
-  }
-
-  // 9. Trading advice / buy/sell refusal
-  if (
-    q.includes('should i buy') ||
-    q.includes('should i sell') ||
-    q.includes('predict') ||
-    q.includes('tip') ||
-    q.includes('signal') ||
-    q.includes('profit guarantee')
-  ) {
-    return {
-      text: 'I cannot recommend buying/selling, predict prices, or promise profits. TradeShield AI is strictly for **investor education and paper trading**. Use the **Check** screen to calculate your planned INR loss, Reward : Risk ratio, and behavioural indicators before making any simulated decision.',
     };
   }
 
