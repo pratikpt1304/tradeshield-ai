@@ -376,9 +376,13 @@ export const App: React.FC = () => {
       {route === 'settings' && (
         <SettingsScreen
           settings={settings}
+          receipts={activeReceipts}
           onSaveSettings={handleSaveSettings}
           authUserEmail={isDemoMode ? 'Judge Demo (preview)' : (user?.email ?? null)}
+          authUserName={isDemoMode ? null : (user?.displayName ?? null)}
+          authPhotoUrl={isDemoMode ? null : (user?.photoURL ?? null)}
           isAnonymous={isDemoMode || (user?.isAnonymous ?? true)}
+          isDemoMode={isDemoMode}
           onGoogleSignIn={async () => {
             await signInWithGoogleAccount();
             setIsDemoMode(false);

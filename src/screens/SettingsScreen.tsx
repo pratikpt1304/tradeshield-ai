@@ -1,13 +1,25 @@
-import React, { useState } from 'react';
-import { Check, LogIn, LogOut, ShieldCheck } from 'lucide-react';
-import type { ThemeMode, UserSettings } from '../types/trade';
+import React, { useMemo, useState } from 'react';
+import {
+  Check,
+  Clock,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import type { Receipt, ThemeMode, UserSettings } from '../types/trade';
+import { formatInr } from '../lib/calc';
 import { isFirebaseConfigured } from '../lib/firebase';
 
 interface SettingsScreenProps {
   settings: UserSettings;
+  receipts: Receipt[];
   onSaveSettings: (next: UserSettings) => Promise<void>;
   authUserEmail: string | null;
+  authUserName: string | null;
+  authPhotoUrl: string | null;
   isAnonymous: boolean;
+  isDemoMode: boolean;
   onGoogleSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
 }
@@ -20,9 +32,13 @@ const THEMES: Array<{ id: ThemeMode; label: string }> = [
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   settings,
+  receipts,
   onSaveSettings,
   authUserEmail,
+  authUserName,
+  authPhotoUrl,
   isAnonymous,
+  isDemoMode,
   onGoogleSignIn,
   onSignOut,
 }) => {
@@ -33,6 +49,32 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [aiEnabled, setAiEnabled] = useState(settings.aiEnabled);
   const [theme, setTheme] = useState<ThemeMode>(settings.theme);
   const [saved, setSaved] = useState(false);
+
+  const profileStats = useMemo(() => {
+    const total = receipts.length;
+    const breached = receipts.filter((r) =>
+      r.warnings.some((w) => w.severity === 'breach'),
+    ).length;
+    const open = receipts.filter((r) => r.outcome === 'open').length;
+    const closed = receipts.filter(
+      (r) => r.outcome === 'win' || r.outcome === 'loss' || r.outcome === 'breakeven',
+    ).length;
+    const cleanRate = total > 0 ? Math.round(((total - breached) / total) * 100) : 100;
+    return { total, open, closed, cleanRate };
+  }, [receipts]);
+
+  const displayName =
+    isDemoMode
+      ? 'Judge Demo Reviewer'
+      : authUserName?.trim() ||
+        (authUserEmail ? authUserEmail.split('@')[0] : 'Trader');
+
+  const initials = displayName
+    .split(/\s+/)
+    .map((p) => p[0] ?? '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'TS';
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,14 +93,133 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5 max-w-2xl">
+    <div className="flex flex-col gap-5 max-w-3xl">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Settings &amp; Personal Limits</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Profile &amp; Settings</h1>
         <p className="text-xs sm:text-sm muted mt-1">
-          Configure appearance, personal paper-trading limits, cooling-off timer, and AI explanations.
+          Your cloud-synced investor profile, discipline snapshot, and personal risk limits.
         </p>
       </div>
 
+      {/* SLEEK INVESTOR PROFILE HERO CARD */}
+      <section className="glass-surface rounded-[28px] overflow-hidden border border-[var(--glass-border)]">
+        {/* Gradient cover strip */}
+        <div
+          className="h-20 sm:h-24 relative"
+          style={{
+            background:
+              'linear-gradient(125deg, #0EA5E9 0%, #0A6CFF 45%, #4F46E5 82%, #1E1B4B 100%)',
+          }}
+        >
+          <div className="absolute top-3 right-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/18 text-white backdrop-blur-md border border-white/25">
+            <span
+              className="micro-beacon text-[#4ADE80]"
+              aria-hidden="true"
+            />
+            <span>{isDemoMode ? 'Preview Mode' : 'Cloud Synced'}</span>
+          </div>
+        </div>
+
+        <div className="px-5 sm:px-6 pb-5 sm:pb-6 -mt-10 flex flex-col gap-5">
+          {/* Avatar + Identity + Action */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex items-end gap-4 min-w-0">
+              <div className="relative shrink-0">
+                {authPhotoUrl && !isDemoMode ? (
+                  <img
+                    src={authPhotoUrl}
+                    alt={displayName}
+                    className="w-20 h-20 rounded-full object-cover border-4 border-[var(--bg)] shadow-xl"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div
+                    className="w-20 h-20 rounded-full border-4 border-[var(--bg)] shadow-xl flex items-center justify-center text-white text-2xl font-extrabold"
+                    style={{
+                      background: 'linear-gradient(135deg, #0A6CFF 0%, #4F46E5 100%)',
+                    }}
+                  >
+                    {initials}
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0 pb-1">
+                <h2 className="text-xl font-bold truncate leading-tight">{displayName}</h2>
+                <p className="text-xs muted truncate mt-0.5">
+                  {isDemoMode
+                    ? 'Temporary preview session (no data stored locally)'
+                    : authUserEmail ?? 'Signed-in Firebase account'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {isDemoMode ? (
+                <button
+                  type="button"
+                  onClick={() => void onGoogleSignIn()}
+                  className="btn-primary min-h-[40px] text-xs px-4 whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Sign in with Google</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="btn-ghost min-h-[40px] text-xs px-4 whitespace-nowrap text-[#B91C1C] dark:text-[#FCA5A5]"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 3 Live Discipline Stats */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
+              <div className="text-[11px] muted">Checks Logged</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5">{profileStats.total}</div>
+            </div>
+            <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
+              <div className="text-[11px] muted">Open / Closed</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5">
+                {profileStats.open}
+                <span className="muted font-normal text-sm"> / {profileStats.closed}</span>
+              </div>
+            </div>
+            <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
+              <div className="text-[11px] muted">Limit-Safe Rate</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5 text-[#15803D] dark:text-[#86EFAC]">
+                {profileStats.cleanRate}%
+              </div>
+            </div>
+          </div>
+
+          {/* Active Limit Summary Chips */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] tabular-nums">
+              <ShieldCheck className="w-3 h-3 text-[var(--accent)]" />
+              Loss cap: <strong>{formatInr(settings.dailyLossLimitInr)}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] tabular-nums">
+              Max trades: <strong>{settings.maxTradesPerDay}/day</strong>
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] tabular-nums">
+              <Clock className="w-3 h-3 text-[var(--accent)]" />
+              Cooldown: <strong>{settings.coolingOffMinutes} min</strong>
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
+              <Sparkles className="w-3 h-3 text-[var(--accent)]" />
+              AI: <strong>{settings.aiEnabled ? 'On' : 'Off'}</strong>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* SETTINGS FORM */}
       <form onSubmit={(e) => void handleSave(e)} className="glass-card p-5 sm:p-6 flex flex-col gap-5">
         {/* Theme */}
         <div className="flex flex-col gap-2">
@@ -74,10 +235,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     setTheme(t.id);
                     void onSaveSettings({ ...settings, theme: t.id, updatedAt: new Date().toISOString() });
                   }}
-                  className={`min-h-[44px] rounded-xl text-sm font-medium border cursor-pointer transition-colors ${
+                  className={`min-h-[44px] rounded-full text-sm font-medium border cursor-pointer transition-all ${
                     active
-                      ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                      : 'bg-[var(--glass-bg-strong)] border-[var(--glass-outline)]'
+                      ? 'bg-[var(--accent)] text-white border-[var(--accent)] shadow-sm'
+                      : 'bg-[var(--glass-bg-strong)] border-[var(--glass-outline)] hover:border-[var(--accent)]'
                   }`}
                   aria-pressed={active}
                 >
@@ -159,64 +320,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="flex items-center gap-3">
           <button type="submit" className="btn-primary">
             <Check className="w-4 h-4" />
-            Save settings
+            <span>Save settings</span>
           </button>
           {saved && (
-            <span className="text-xs font-semibold text-[#15803D] dark:text-[#86EFAC]" role="status">
-              Settings saved
+            <span className="text-xs font-semibold text-[#15803D] dark:text-[#86EFAC] micro-pop" role="status">
+              Settings saved to cloud
             </span>
           )}
         </div>
       </form>
 
-      {/* Account / Firebase Sync */}
-      <section className="glass-card p-5 sm:p-6 flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[var(--accent)]" />
-          <h2 className="text-base font-bold">Account &amp; Data Sync</h2>
-        </div>
-
-        {!isFirebaseConfigured ? (
-          <p className="text-xs muted leading-relaxed">
-            Firebase is not configured yet. Connect a Firebase project via <code>.env.local</code> to enable cross-device Firestore sync.
-          </p>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-sm">
-              {isAnonymous ? (
-                <span>
-                  {authUserEmail === 'Judge Demo (preview)'
-                    ? 'Viewing Judge Demo preview (in-memory only, nothing stored locally).'
-                    : 'Sign in with Google or Email to sync your data across all devices.'}
-                </span>
-              ) : (
-                <span>
-                  Cloud synced as <strong>{authUserEmail ?? 'Google Account'}</strong> — accessible on any device you sign into.
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {authUserEmail === 'Judge Demo (preview)' && (
-                <button type="button" onClick={() => void onSignOut()} className="btn-ghost whitespace-nowrap shrink-0">
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span>Exit Demo</span>
-                </button>
-              )}
-              {isAnonymous ? (
-                <button type="button" onClick={() => void onGoogleSignIn()} className="btn-primary whitespace-nowrap shrink-0">
-                  <LogIn className="w-4 h-4 shrink-0" />
-                  <span>Sign in with Google</span>
-                </button>
-              ) : (
-                <button type="button" onClick={() => void onSignOut()} className="btn-ghost whitespace-nowrap shrink-0">
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span>Sign out</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
+      {/* Account & Data Sync Note */}
+      {!isFirebaseConfigured && (
+        <section className="glass-card p-4 text-xs muted">
+          Firebase is not configured yet. Connect a Firebase project via <code>.env.local</code> to enable cross-device Firestore sync.
+        </section>
+      )}
+      {isDemoMode && (
+        <section className="glass-card p-4 flex items-center justify-between gap-3 text-xs">
+          <span className="muted">
+            Currently viewing isolated <strong>Judge Demo Mode</strong>. Zero data is stored locally.
+          </span>
+          <button type="button" onClick={() => void onSignOut()} className="btn-ghost min-h-[38px] px-3.5 text-xs shrink-0">
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Exit Demo</span>
+          </button>
+        </section>
+      )}
+      {isAnonymous && !isDemoMode && (
+        <section className="glass-card p-4 flex items-center justify-between gap-3 text-xs">
+          <span className="muted">Sign in with Google or Email to sync your receipts across devices.</span>
+          <button type="button" onClick={() => void onGoogleSignIn()} className="btn-primary min-h-[38px] px-4 text-xs shrink-0">
+            <LogIn className="w-3.5 h-3.5" />
+            <span>Sign in</span>
+          </button>
+        </section>
+      )}
     </div>
   );
 };
