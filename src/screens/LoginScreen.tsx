@@ -157,14 +157,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <label className="flex flex-col gap-1 text-xs font-medium">
         <span>Email</span>
         <div className="relative">
-          <Mail className="w-4 h-4 muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Mail className="w-4 h-4 muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
           <input
             type="email"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@example.com"
-            className="glass-input pl-10 text-sm"
+            className="glass-input text-sm"
+            style={{ paddingLeft: '2.6rem' }}
             required
           />
         </div>
@@ -173,14 +174,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <label className="flex flex-col gap-1 text-xs font-medium">
         <span>Password</span>
         <div className="relative">
-          <Lock className="w-4 h-4 muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Lock className="w-4 h-4 muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
           <input
             type={showPassword ? 'text' : 'password'}
             autoComplete={formIsSignUp ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Minimum 6 characters"
-            className="glass-input pl-10 pr-10 text-sm"
+            className="glass-input text-sm"
+            style={{ paddingLeft: '2.6rem', paddingRight: '2.75rem' }}
             minLength={6}
             required
           />
@@ -305,14 +307,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               aria-hidden="true"
             />
 
-            <div className="relative z-10 flex items-center gap-2.5 self-start">
+            <div className="relative z-10 flex items-center gap-2.5 self-center mt-1">
               <BrandLogo size={36} />
               <span className="font-bold text-sm tracking-tight">TradeShield AI</span>
             </div>
 
             <div
               key={isSignUp ? 'to-signin' : 'to-signup'}
-              className="relative z-10 flex flex-col items-center gap-4 max-w-[270px]"
+              className="relative z-10 flex flex-col items-center gap-4 max-w-[300px]"
             >
               <h2 className="text-3xl font-extrabold tracking-tight leading-tight">
                 {isSignUp ? 'Welcome back!' : 'Hello, trader!'}

@@ -304,7 +304,8 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
               <span>Instrument (paper simulation)</span>
               <div className="relative">
                 <select
-                  className="glass-input appearance-none pr-10 cursor-pointer"
+                  className="glass-input appearance-none cursor-pointer"
+                  style={{ paddingRight: '2.5rem' }}
                   value={instrument}
                   onChange={(e) => handleInstrumentChange(e.target.value as InstrumentCode)}
                   aria-label="Instrument"
