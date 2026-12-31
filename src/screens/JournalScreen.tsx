@@ -34,6 +34,15 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
   const [selected, setSelected] = useState<Receipt | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [deletingIds, setDeletingIds] = useState<string[]>([]);
+
+  const handleAnimatedDelete = (receiptId: string) => {
+    setDeletingIds((prev) => (prev.includes(receiptId) ? prev : [...prev, receiptId]));
+    setTimeout(() => {
+      void onDeleteReceipt(receiptId);
+      setDeletingIds((prev) => prev.filter((id) => id !== receiptId));
+    }, 280);
+  };
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -121,7 +130,9 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           {receipts.map((r) => (
             <article
               key={r.id}
-              className="glass-card p-4 sm:p-5 flex flex-col gap-3"
+              className={`receipt-row glass-card p-4 sm:p-5 flex flex-col gap-3 ${
+                deletingIds.includes(r.id) ? 'receipt-row-deleting' : ''
+              }`}
               aria-label={`${r.direction} ${r.instrument} receipt`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -244,7 +255,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => void onDeleteReceipt(r.id)}
+                    onClick={() => handleAnimatedDelete(r.id)}
                     className="icon-move-delete min-w-[36px] min-h-[36px] rounded-xl border border-[var(--glass-outline)] flex items-center justify-center text-[#B91C1C] dark:text-[#FCA5A5] cursor-pointer"
                     aria-label={`Delete receipt ${r.instrument}`}
                   >

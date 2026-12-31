@@ -246,7 +246,24 @@ export const App: React.FC = () => {
   };
 
   const handleToggleTheme = (next: ThemeMode) => {
-    void handleSaveSettings({ ...settings, theme: next, updatedAt: new Date().toISOString() });
+    const apply = () => {
+      document.documentElement.setAttribute('data-theme', resolveTheme(next));
+      setResolvedTheme(resolveTheme(next));
+      void handleSaveSettings({ ...settings, theme: next, updatedAt: new Date().toISOString() });
+    };
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => unknown;
+    };
+    if (
+      typeof doc.startViewTransition === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      document.documentElement.style.setProperty('--wipe-x', '10%');
+      document.documentElement.style.setProperty('--wipe-y', '92%');
+      doc.startViewTransition(apply);
+      return;
+    }
+    apply();
   };
 
   const handleInstrumentOrLotsChange = (lastInstrument: InstrumentCode, lastLots: number) => {

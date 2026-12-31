@@ -555,14 +555,20 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
                   <div className="text-[11px] muted">Planned Loss</div>
-                  <div className="text-xl font-bold tabular-nums mt-0.5 text-[#B91C1C] dark:text-[#FCA5A5]">
+                  <div
+                    key={calc.plannedLossInr}
+                    className="micro-num-roll text-xl font-bold tabular-nums mt-0.5 text-[#B91C1C] dark:text-[#FCA5A5]"
+                  >
                     {formatInr(calc.plannedLossInr)}
                   </div>
                   <div className="text-[10px] muted">incl. {formatInr(calc.costsInr)} costs</div>
                 </div>
                 <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
                   <div className="text-[11px] muted">Potential Reward</div>
-                  <div className="text-xl font-bold tabular-nums mt-0.5 text-[#15803D] dark:text-[#86EFAC]">
+                  <div
+                    key={calc.plannedRewardInr}
+                    className="micro-num-roll text-xl font-bold tabular-nums mt-0.5 text-[#15803D] dark:text-[#86EFAC]"
+                  >
                     {formatInr(calc.plannedRewardInr)}
                   </div>
                   <div className="text-[10px] muted">after costs</div>
@@ -716,7 +722,16 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
           aria-live="polite"
         >
           <span className="w-5 h-5 rounded-full bg-[#16A34A] inline-flex items-center justify-center shrink-0">
-            <Check className="w-3 h-3 text-white" />
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M3 8.5L6.5 12L13 4.5"
+                stroke="#FFFFFF"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="micro-check-draw"
+              />
+            </svg>
           </span>
           <span>{savedNotice}</span>
         </div>
