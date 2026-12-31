@@ -300,7 +300,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         {/* AI Toggle (iOS-style animated switch #01 Toggle) */}
         <div className="flex items-start justify-between gap-4 p-3.5 rounded-2xl border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]">
           <div>
-            <div className="text-sm font-semibold">AI Explanations (Firebase AI Logic)</div>
+            <div className="text-sm font-semibold">AI Explanations</div>
             <div className="text-xs muted mt-0.5">
               Explains precomputed results in plain English. Never calculates values or overrides limits. When off or unavailable, a built-in template summary is used.
             </div>
