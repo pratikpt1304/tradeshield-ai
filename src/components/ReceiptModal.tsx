@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Download, X } from 'lucide-react';
 import type { Receipt } from '../types/trade';
 import { formatInr } from '../lib/calc';
@@ -13,9 +14,9 @@ interface ReceiptModalProps {
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ receipt, onClose }) => {
   if (!receipt) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-modal-title"
@@ -117,6 +118,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ receipt, onClose }) 
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
