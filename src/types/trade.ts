@@ -147,6 +147,8 @@ export interface Receipt {
 export interface UserProfileMeta {
   lastInstrument: InstrumentCode;
   lastLots: number;
+  completedChapters?: string[];
+  checklistItems?: number[];
   updatedAt: string;
 }
 

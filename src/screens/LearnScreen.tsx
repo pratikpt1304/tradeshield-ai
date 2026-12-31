@@ -28,12 +28,22 @@ const CATEGORIES: Array<'All' | PlaybookChapter['category']> = [
   'Economic Events',
 ];
 
-export const LearnScreen: React.FC = () => {
+interface LearnScreenProps {
+  completedIds: string[];
+  checkedItems: number[];
+  onCompletedChange: (next: string[]) => void;
+  onChecklistChange: (next: number[]) => void;
+}
+
+export const LearnScreen: React.FC<LearnScreenProps> = ({
+  completedIds,
+  checkedItems,
+  onCompletedChange,
+  onChecklistChange,
+}) => {
   const [category, setCategory] = useState<'All' | PlaybookChapter['category']>('All');
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [checkedItems, setCheckedItems] = useState<number[]>([]);
   const [glossaryQuery, setGlossaryQuery] = useState('');
 
   const activeIndex = activeId ? PLAYBOOK_CHAPTERS.findIndex((c) => c.id === activeId) : -1;
@@ -42,15 +52,16 @@ export const LearnScreen: React.FC = () => {
   const progressPct = Math.round((completedIds.length / PLAYBOOK_CHAPTERS.length) * 100);
 
   const toggleCompleted = (id: string) => {
-    setCompletedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    const next = completedIds.includes(id)
+      ? completedIds.filter((x) => x !== id)
+      : [...completedIds, id];
+    onCompletedChange(next);
   };
 
   const handleAnswer = (chapter: PlaybookChapter, optionIdx: number) => {
     setAnswers((prev) => ({ ...prev, [chapter.id]: optionIdx }));
     if (optionIdx === chapter.quiz.correctIndex && !completedIds.includes(chapter.id)) {
-      setCompletedIds((prev) => [...prev, chapter.id]);
+      onCompletedChange([...completedIds, chapter.id]);
     }
   };
 
@@ -365,11 +376,12 @@ export const LearnScreen: React.FC = () => {
               <button
                 key={item}
                 type="button"
-                onClick={() =>
-                  setCheckedItems((prev) =>
-                    prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx],
-                  )
-                }
+                onClick={() => {
+                  const next = checkedItems.includes(idx)
+                    ? checkedItems.filter((x) => x !== idx)
+                    : [...checkedItems, idx];
+                  onChecklistChange(next);
+                }}
                 className={`text-left px-3.5 py-2.5 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 cursor-pointer transition-all ${
                   checked
                     ? 'badge-ok font-medium'

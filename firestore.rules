@@ -14,6 +14,8 @@ rules_version = '2';
 //   - updatedAt: timestamp or ISO 8601 date string (<= 64 chars)
 //   - lastInstrument: string (1..20 chars) - last selected FX pair (e.g., "USD/INR")
 //   - lastLots: number (> 0 and <= 100000) - last selected lot size
+//   - completedChapters: list (<= 50 items) - completed Learn Playbook chapter IDs
+//   - checklistItems: list (<= 30 items) - checked Pre-Trade Safety Checklist indices
 //
 // Subcollection: users/{userId}/settings
 // Document ID: {settingId} (typically "preferences", 1..64 chars)
@@ -151,12 +153,16 @@ service cloud.firestore {
           'displayName',
           'updatedAt',
           'lastInstrument',
-          'lastLots'
+          'lastLots',
+          'completedChapters',
+          'checklistItems'
         ]) &&
         isValidOptionalString(data, 'displayName', 0, 120) &&
         (!('updatedAt' in data) || isValidTimestampOrDate(data.updatedAt)) &&
         isValidOptionalString(data, 'lastInstrument', 1, 20) &&
-        isValidOptionalPositiveNumber(data, 'lastLots', 100000);
+        isValidOptionalPositiveNumber(data, 'lastLots', 100000) &&
+        (!('completedChapters' in data) || isValidList(data.completedChapters, 50)) &&
+        (!('checklistItems' in data) || isValidList(data.checklistItems, 30));
     }
 
     function isValidSettings(data) {

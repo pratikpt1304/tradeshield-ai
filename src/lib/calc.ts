@@ -183,3 +183,67 @@ export function formatInr(value: number, showSign = false): string {
 export function formatPrice(value: number, decimals: number): string {
   return value.toFixed(decimals);
 }
+
+export interface ReverseSizeInput {
+  instrument: TradeInput['instrument'];
+  entry: number | null;
+  stop: number | null;
+  riskBudgetInr: number | null;
+  costPerLotInr: number | null;
+  fxRateToInr: number | null;
+}
+
+export interface ReverseSizeResult {
+  safeLots: number;
+  lossPerLotInr: number;
+  projectedLossInr: number;
+  effectiveUnitsPerLot: number;
+}
+
+/**
+ * Reverse position size calculator:
+ * Computes maximum safe whole lot count using Math.floor so planned loss
+ * (including estimated per-lot costs) stays within the user's risk budget.
+ */
+export function calculateMaxSafeLots(input: ReverseSizeInput): ReverseSizeResult | null {
+  const spec = INSTRUMENTS[input.instrument];
+  if (!spec) return null;
+  const { entry, stop, riskBudgetInr } = input;
+  if (
+    entry === null ||
+    stop === null ||
+    riskBudgetInr === null ||
+    !Number.isFinite(entry) ||
+    !Number.isFinite(stop) ||
+    !Number.isFinite(riskBudgetInr) ||
+    entry <= 0 ||
+    stop <= 0 ||
+    riskBudgetInr <= 0
+  ) {
+    return null;
+  }
+
+  const dist = Math.abs(entry - stop);
+  if (dist <= 0) return null;
+
+  const fx =
+    input.fxRateToInr !== null && Number.isFinite(input.fxRateToInr) && input.fxRateToInr > 0
+      ? input.fxRateToInr
+      : spec.sampleFxToInr;
+  const costPerLot =
+    input.costPerLotInr !== null && Number.isFinite(input.costPerLotInr) && input.costPerLotInr >= 0
+      ? input.costPerLotInr
+      : spec.defaultCostInrPerLot;
+
+  const effectiveUnitsPerLot = spec.contractSize / spec.quoteUnit;
+  const lossPerLotInr = round2(dist * effectiveUnitsPerLot * fx + costPerLot);
+  if (lossPerLotInr <= 0) return null;
+
+  const safeLots = Math.floor(riskBudgetInr / lossPerLotInr);
+  return {
+    safeLots,
+    lossPerLotInr,
+    projectedLossInr: round2(safeLots * lossPerLotInr),
+    effectiveUnitsPerLot,
+  };
+}

@@ -27,6 +27,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
 export const DEFAULT_META: UserProfileMeta = {
   lastInstrument: 'USD/INR',
   lastLots: 1,
+  completedChapters: [],
+  checklistItems: [],
   updatedAt: new Date().toISOString(),
 };
 
@@ -136,6 +138,8 @@ export function subscribeUserMeta(
       onData({
         lastInstrument: data.lastInstrument ?? DEFAULT_META.lastInstrument,
         lastLots: typeof data.lastLots === 'number' && data.lastLots > 0 ? data.lastLots : DEFAULT_META.lastLots,
+        completedChapters: Array.isArray(data.completedChapters) ? (data.completedChapters as string[]) : [],
+        checklistItems: Array.isArray(data.checklistItems) ? (data.checklistItems as number[]) : [],
         updatedAt: data.updatedAt ?? DEFAULT_META.updatedAt,
       });
     },
@@ -143,16 +147,12 @@ export function subscribeUserMeta(
   );
 }
 
-export async function saveUserMeta(uid: string, meta: UserProfileMeta): Promise<void> {
+export async function saveUserMeta(uid: string, meta: Partial<UserProfileMeta>): Promise<void> {
   if (!db) throw new Error('Firestore is not initialized.');
-  const payload = { ...meta, updatedAt: new Date().toISOString() };
-  await setDoc(
-    doc(db, 'users', uid),
-    {
-      lastInstrument: payload.lastInstrument,
-      lastLots: payload.lastLots,
-      updatedAt: payload.updatedAt,
-    },
-    { merge: true },
-  );
+  const payload: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+  if (meta.lastInstrument !== undefined) payload.lastInstrument = meta.lastInstrument;
+  if (meta.lastLots !== undefined) payload.lastLots = meta.lastLots;
+  if (meta.completedChapters !== undefined) payload.completedChapters = meta.completedChapters;
+  if (meta.checklistItems !== undefined) payload.checklistItems = meta.checklistItems;
+  await setDoc(doc(db, 'users', uid), payload, { merge: true });
 }

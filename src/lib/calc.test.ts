@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateBehaviourFlags } from './behaviour';
-import { calculateTradeRisk } from './calc';
+import { calculateMaxSafeLots, calculateTradeRisk } from './calc';
 import { parseJournalCsv, SAMPLE_CSV_TEMPLATE } from './csv';
 import type { Receipt, UserSettings } from '../types/trade';
 
@@ -219,5 +219,49 @@ describe('parseJournalCsv', () => {
     expect(res.imported[0].instrument).toBe('USD/INR');
     expect(res.imported[2].instrument).toBe('JPY/INR');
     expect(res.imported[2].dataStatus).toBe('historical');
+  });
+});
+
+describe('calculateMaxSafeLots', () => {
+  it('computes safe whole lot count using Math.floor within risk budget', () => {
+    const res = calculateMaxSafeLots({
+      instrument: 'USD/INR',
+      entry: 86.25,
+      stop: 86.0,
+      riskBudgetInr: 1000,
+      costPerLotInr: 45,
+      fxRateToInr: 1,
+    });
+    expect(res).not.toBeNull();
+    if (!res) return;
+    // loss per lot = 0.25 * 1000 + 45 = 295 => floor(1000 / 295) = 3 lots
+    expect(res.lossPerLotInr).toBe(295);
+    expect(res.safeLots).toBe(3);
+    expect(res.projectedLossInr).toBe(885);
+  });
+
+  it('returns 0 safe lots when budget is smaller than 1 lot risk', () => {
+    const res = calculateMaxSafeLots({
+      instrument: 'USD/INR',
+      entry: 86.25,
+      stop: 85.75,
+      riskBudgetInr: 200,
+      costPerLotInr: 45,
+      fxRateToInr: 1,
+    });
+    expect(res?.safeLots).toBe(0);
+  });
+
+  it('returns null when required inputs are missing', () => {
+    expect(
+      calculateMaxSafeLots({
+        instrument: 'USD/INR',
+        entry: null,
+        stop: 86.0,
+        riskBudgetInr: 500,
+        costPerLotInr: 45,
+        fxRateToInr: 1,
+      }),
+    ).toBeNull();
   });
 });

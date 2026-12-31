@@ -405,8 +405,30 @@ export const App: React.FC = () => {
           onImportReceipts={handleImportReceipts}
         />
       )}
-      {route === 'insights' && <InsightsScreen receipts={activeReceipts} />}
-      {route === 'learn' && <LearnScreen />}
+      {route === 'insights' && (
+        <InsightsScreen
+          receipts={activeReceipts}
+          dailyLossLimitInr={settings.dailyLossLimitInr}
+        />
+      )}
+      {route === 'learn' && (
+        <LearnScreen
+          completedIds={meta.completedChapters ?? []}
+          checkedItems={meta.checklistItems ?? []}
+          onCompletedChange={(completedChapters) => {
+            setMeta((prev) => ({ ...prev, completedChapters, updatedAt: new Date().toISOString() }));
+            if (!isDemoMode && user) {
+              void saveUserMeta(user.uid, { completedChapters });
+            }
+          }}
+          onChecklistChange={(checklistItems) => {
+            setMeta((prev) => ({ ...prev, checklistItems, updatedAt: new Date().toISOString() }));
+            if (!isDemoMode && user) {
+              void saveUserMeta(user.uid, { checklistItems });
+            }
+          }}
+        />
+      )}
       {route === 'settings' && (
         <SettingsScreen
           settings={settings}

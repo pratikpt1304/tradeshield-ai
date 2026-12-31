@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
+  Calculator,
   Check,
   ChevronDown,
   FileCheck2,
@@ -24,7 +25,7 @@ import type {
   Receipt,
   UserSettings,
 } from '../types/trade';
-import { calculateTradeRisk, formatInr, formatPrice } from '../lib/calc';
+import { calculateMaxSafeLots, calculateTradeRisk, formatInr, formatPrice } from '../lib/calc';
 import { evaluateBehaviourFlags } from '../lib/behaviour';
 import { generateRiskExplanation } from '../lib/ai';
 import { FlagList } from '../components/FlagList';
@@ -99,6 +100,7 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiMeta, setAiMeta] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const [riskBudgetStr, setRiskBudgetStr] = useState<string>('');
 
   const spec = INSTRUMENTS[instrument];
 
@@ -126,6 +128,22 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
   );
 
   const calc = useMemo(() => calculateTradeRisk(tradeInput), [tradeInput]);
+
+  const reverseSize = useMemo(() => {
+    const budget = parseNum(riskBudgetStr);
+    const lotsVal = parseNum(lotsStr);
+    const costsVal = parseNum(costsStr);
+    const costPerLotInr =
+      costsVal !== null && lotsVal !== null && lotsVal > 0 ? costsVal / lotsVal : spec.defaultCostInrPerLot;
+    return calculateMaxSafeLots({
+      instrument,
+      entry: parseNum(entryStr),
+      stop: parseNum(stopStr),
+      riskBudgetInr: budget,
+      costPerLotInr,
+      fxRateToInr: spec.sampleFxToInr,
+    });
+  }, [riskBudgetStr, lotsStr, costsStr, instrument, entryStr, stopStr, spec.defaultCostInrPerLot, spec.sampleFxToInr]);
 
   const flags = useMemo(() => {
     if (!calc.ok || tradeInput.lots === null) return [];
@@ -513,6 +531,50 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
               maxLength={600}
             />
           </label>
+
+          {/* Interactive Reverse Position Size Calculator */}
+          <div className="rounded-2xl p-3.5 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+              <Calculator className="w-3.5 h-3.5" />
+              <span>Reverse Position Sizer (Risk → Safe Lots)</span>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <input
+                type="number"
+                min="0"
+                step="50"
+                value={riskBudgetStr}
+                onChange={(e) => setRiskBudgetStr(e.target.value)}
+                placeholder="Max loss budget (₹) e.g. 500"
+                className="glass-input tabular-nums text-sm flex-1"
+                inputMode="decimal"
+                aria-label="Maximum risk budget in INR"
+              />
+              {reverseSize && (
+                <button
+                  type="button"
+                  disabled={reverseSize.safeLots <= 0}
+                  onClick={() => handleLotsChange(String(reverseSize.safeLots))}
+                  className="btn-primary min-h-[42px] px-4 text-xs whitespace-nowrap shrink-0"
+                >
+                  Apply {reverseSize.safeLots} lot{reverseSize.safeLots === 1 ? '' : 's'}
+                </button>
+              )}
+            </div>
+            {reverseSize ? (
+              <div className="text-[11px] muted tabular-nums">
+                Loss/lot: <strong>{formatInr(reverseSize.lossPerLotInr)}</strong> → Safe max:{' '}
+                <strong className={reverseSize.safeLots > 0 ? 'text-[#15803D] dark:text-[#86EFAC]' : 'text-[#B91C1C] dark:text-[#FCA5A5]'}>
+                  {reverseSize.safeLots} lot{reverseSize.safeLots === 1 ? '' : 's'}
+                </strong>{' '}
+                (Math.floor · est. {formatInr(reverseSize.projectedLossInr)})
+              </div>
+            ) : (
+              <div className="text-[11px] muted">
+                Enter entry, stop-loss, and a rupee risk budget to calculate safe whole lots automatically.
+              </div>
+            )}
+          </div>
         </section>
 
         {/* Right: Compact Live Results & Sticky Save Receipt CTA */}
