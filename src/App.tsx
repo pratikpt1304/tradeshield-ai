@@ -32,6 +32,7 @@ import {
 import { parseJournalCsv, SAMPLE_CSV_TEMPLATE } from './lib/csv';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { Layout } from './components/Layout';
+import { LagCursor } from './components/LagCursor';
 import { LandingPage } from './screens/LandingPage';
 import { LoginScreen } from './screens/LoginScreen';
 import { CheckScreen } from './screens/CheckScreen';
@@ -291,44 +292,52 @@ export const App: React.FC = () => {
 
   if (view === 'landing') {
     return (
-      <LandingPage
-        onLaunchApp={() => setView(user ? 'app' : 'login')}
-        onTryDemo={enterJudgeDemo}
-        resolvedTheme={resolvedTheme}
-        onToggleTheme={handleToggleTheme}
-        pwa={pwa}
-      />
+      <>
+        <LagCursor />
+        <LandingPage
+          onLaunchApp={() => setView(user ? 'app' : 'login')}
+          onTryDemo={enterJudgeDemo}
+          resolvedTheme={resolvedTheme}
+          onToggleTheme={handleToggleTheme}
+          pwa={pwa}
+        />
+      </>
     );
   }
 
   if ((view === 'login' && !user) || (view === 'app' && !isDemoMode && !user)) {
     return (
-      <LoginScreen
-        onBack={() => setView('landing')}
-        onEmailSignIn={async (email, password) => {
-          await signInWithEmail(email, password);
-          setIsDemoMode(false);
-          setView('app');
-        }}
-        onEmailSignUp={async (email, password) => {
-          await signUpWithEmail(email, password);
-          setIsDemoMode(false);
-          setView('app');
-        }}
-        onGoogleSignIn={async () => {
-          await signInWithGoogleAccount();
-          setIsDemoMode(false);
-          setView('app');
-        }}
-        onJudgeDemo={enterJudgeDemo}
-        resolvedTheme={resolvedTheme}
-        onToggleTheme={handleToggleTheme}
-      />
+      <>
+        <LagCursor />
+        <LoginScreen
+          onBack={() => setView('landing')}
+          onEmailSignIn={async (email, password) => {
+            await signInWithEmail(email, password);
+            setIsDemoMode(false);
+            setView('app');
+          }}
+          onEmailSignUp={async (email, password) => {
+            await signUpWithEmail(email, password);
+            setIsDemoMode(false);
+            setView('app');
+          }}
+          onGoogleSignIn={async () => {
+            await signInWithGoogleAccount();
+            setIsDemoMode(false);
+            setView('app');
+          }}
+          onJudgeDemo={enterJudgeDemo}
+          resolvedTheme={resolvedTheme}
+          onToggleTheme={handleToggleTheme}
+        />
+      </>
     );
   }
 
   return (
-    <Layout
+    <>
+      <LagCursor />
+      <Layout
       route={route}
       onNavigate={setRoute}
       onOpenLanding={() => setView('landing')}
@@ -378,6 +387,7 @@ export const App: React.FC = () => {
         />
       )}
     </Layout>
+    </>
   );
 };
 
