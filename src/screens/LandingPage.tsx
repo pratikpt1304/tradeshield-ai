@@ -391,7 +391,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <BookOpen className="w-3.5 h-3.5" />
             <span>Education &amp; paper trading only. Not investment advice, broker, or live order platform.</span>
           </div>
-          <span>© 2026 TradeShield AI</span>
+          <span>© 2026 TradeShield AI · Designed &amp; Developed by <strong className="text-[var(--text)]">Pratik Thorat and Team</strong></span>
         </div>
       </footer>
     </div>

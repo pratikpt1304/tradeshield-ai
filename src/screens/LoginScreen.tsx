@@ -372,9 +372,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </main>
 
       {/* Subtle regulatory footer */}
-      <footer className="relative z-10 w-full max-w-[920px] mx-auto text-center text-[11px] muted flex items-center justify-center gap-1.5">
-        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-        <span>Education &amp; paper trading only. No real orders, deposits, or broker links.</span>
+      <footer className="relative z-10 w-full max-w-[920px] mx-auto text-center text-[11px] muted flex flex-col items-center justify-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+          <span>Education &amp; paper trading only. No real orders, deposits, or broker links.</span>
+        </div>
+        <span>© 2026 TradeShield AI · Designed &amp; Developed by <strong className="text-[var(--text)]">Pratik Thorat and Team</strong></span>
       </footer>
     </div>
   );
