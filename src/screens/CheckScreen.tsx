@@ -520,8 +520,20 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
           aria-label="Live calculation results"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">Live Risk Summary</h2>
-            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-[var(--glass-outline)] muted">
+            <div className="flex items-center gap-2 min-w-0">
+              <svg width="26" height="16" viewBox="0 0 28 16" fill="none" className="shrink-0 text-[var(--accent)]" aria-hidden="true">
+                <path
+                  d="M1 8H7L9.5 3L13 13L16 6L18 10L20.5 8H27"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="micro-ecg-path"
+                />
+              </svg>
+              <h2 className="text-lg font-bold truncate">Live Risk Summary</h2>
+            </div>
+            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-[var(--glass-outline)] muted shrink-0">
               Deterministic maths
             </span>
           </div>

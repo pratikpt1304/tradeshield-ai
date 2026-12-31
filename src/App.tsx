@@ -264,8 +264,9 @@ export const App: React.FC = () => {
   if (view === 'app' && !isDemoMode && !authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="glass-surface rounded-2xl px-6 py-4 text-sm font-medium muted">
-          Connecting to Firebase...
+        <div className="glass-surface rounded-full px-5 py-3 text-sm font-medium muted inline-flex items-center gap-3">
+          <span className="micro-spinner" aria-hidden="true" />
+          <span>Connecting to Firebase...</span>
         </div>
       </div>
     );

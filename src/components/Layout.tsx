@@ -92,8 +92,15 @@ export const Layout: React.FC<LayoutProps> = ({
           </nav>
 
           <div className="pt-4 mt-4 border-t border-[var(--glass-outline)] flex flex-col gap-2">
-            <div className="text-xs muted px-2 truncate" title={authLabel}>
-              {authLabel}
+            <div className="text-xs muted px-2 flex items-center gap-2 min-w-0" title={authLabel}>
+              {!isDemoMode && (
+                <span className="micro-signal shrink-0" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              )}
+              <span className="truncate">{authLabel}</span>
             </div>
             <button
               type="button"
