@@ -256,26 +256,128 @@ export const PLAYBOOK_CHAPTERS: PlaybookChapter[] = [
   },
 ];
 
-export const OFFICIAL_RESOURCES = [
+export interface OfficialResource {
+  label: string;
+  url: string;
+  note: string;
+  group: 'RBI & FEMA' | 'SEBI & NISM' | 'Exchanges & Benchmarks' | 'Global & Education';
+}
+
+export const OFFICIAL_RESOURCES: OfficialResource[] = [
+  // RBI & FEMA
   {
+    group: 'RBI & FEMA',
     label: 'RBI — Foreign Exchange Transactions FAQs',
     url: 'https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=146',
     note: 'Permitted forex purposes and authorised routes under FEMA.',
   },
   {
+    group: 'RBI & FEMA',
     label: 'RBI — Forex Authorisation Information',
     url: 'https://www.rbi.org.in/scripts/bs_viewcontent.aspx?Id=624',
-    note: 'Check authorised electronic trading platforms (ETPs) and Alert List.',
+    note: 'Check authorised electronic trading platforms (ETPs) and guidance.',
   },
   {
+    group: 'RBI & FEMA',
+    label: 'RBI — Alert List (Unauthorised Forex Platforms)',
+    url: 'https://www.rbi.org.in/scripts/Bs_viewcontent.aspx?Id=4235',
+    note: 'Public alert list — absence from this list does NOT prove authorisation.',
+  },
+  {
+    group: 'RBI & FEMA',
+    label: 'RBI — Monetary Policy Committee (MPC)',
+    url: 'https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx',
+    note: 'Official repo rate statements, policy rationale, and press releases.',
+  },
+  {
+    group: 'RBI & FEMA',
+    label: 'RBI — Reference Rates & Market Data',
+    url: 'https://www.rbi.org.in/scripts/ReferenceRateArchive.aspx',
+    note: 'Historical official reference exchange-rate archive.',
+  },
+  {
+    group: 'RBI & FEMA',
+    label: 'RBI — Kehta Hai (Financial Awareness)',
+    url: 'https://rbikehtahai.rbi.org.in/',
+    note: 'Public awareness portal warning against frauds and unauthorised schemes.',
+  },
+
+  // SEBI & NISM
+  {
+    group: 'SEBI & NISM',
+    label: 'NISM — Ideathon 2026',
+    url: 'https://www.nism.ac.in/ideathon/',
+    note: 'Official competition portal for informed investing and investor behaviour.',
+  },
+  {
+    group: 'SEBI & NISM',
+    label: 'NISM — Investor Education & Certification',
+    url: 'https://www.nism.ac.in/',
+    note: 'National Institute of Securities Markets learning modules and courses.',
+  },
+  {
+    group: 'SEBI & NISM',
+    label: 'SEBI — Official Website',
+    url: 'https://www.sebi.gov.in/',
+    note: 'Circulars, regulations, market updates, and investor protection notices.',
+  },
+  {
+    group: 'SEBI & NISM',
+    label: 'SEBI — Investor Education Portal',
+    url: 'https://investor.sebi.gov.in/',
+    note: 'Beginner guides on derivatives, risk disclosures, and safe investing.',
+  },
+  {
+    group: 'SEBI & NISM',
+    label: 'SEBI — SCORES Grievance Redressal',
+    url: 'https://scores.sebi.gov.in/',
+    note: 'Official portal to lodge complaints against SEBI-registered intermediaries.',
+  },
+  {
+    group: 'SEBI & NISM',
+    label: 'SEBI — Recognised Intermediaries Check',
+    url: 'https://www.sebi.gov.in/intermediaries.html',
+    note: 'Verify whether a broker or adviser holds active SEBI registration.',
+  },
+
+  // Exchanges & Benchmarks
+  {
+    group: 'Exchanges & Benchmarks',
     label: 'NSE — Currency Derivatives',
     url: 'https://www.nseindia.com/products-services/currency-derivatives',
     note: 'Official contract specifications, lot sizes, tick sizes, and trading hours.',
   },
   {
-    label: 'NISM — Investor Education & Ideathon',
-    url: 'https://www.nism.ac.in/ideathon/',
-    note: 'Educational resources on informed investing and investor behaviour.',
+    group: 'Exchanges & Benchmarks',
+    label: 'NSE — Investor Education (NCFM)',
+    url: 'https://www.nseindia.com/learn/self-study-ncfm-modules',
+    note: 'Structured self-study modules on currency and derivatives risk.',
+  },
+  {
+    group: 'Exchanges & Benchmarks',
+    label: 'BSE — Currency Derivatives',
+    url: 'https://www.bseindia.com/markets/currencyDerivatives/CurrencyDerivatives.aspx',
+    note: 'Recognised exchange specifications for INR and cross-currency contracts.',
+  },
+  {
+    group: 'Exchanges & Benchmarks',
+    label: 'FBIL — Financial Benchmarks India',
+    url: 'https://www.fbil.org.in/',
+    note: 'Independent administrator for Indian reference exchange rates (USD/INR, EUR/INR, GBP/INR, JPY/INR).',
+  },
+
+  // Global & Education
+  {
+    group: 'Global & Education',
+    label: 'BIS — Triennial FX Market Survey',
+    url: 'https://www.bis.org/statistics/rpfx22.htm',
+    note: 'Global central bank research on FX liquidity, spreads, and turnover.',
+  },
+  {
+    group: 'Global & Education',
+    label: 'US Federal Reserve — Monetary Policy',
+    url: 'https://www.federalreserve.gov/monetarypolicy.htm',
+    note: 'FOMC decisions and statements driving global USD volatility.',
   },
 ];
 

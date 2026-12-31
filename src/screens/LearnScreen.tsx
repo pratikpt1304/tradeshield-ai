@@ -436,26 +436,49 @@ export const LearnScreen: React.FC<LearnScreenProps> = ({
         </div>
       </section>
 
-      {/* Official Reference Library */}
-      <section className="glass-card p-5 flex flex-col gap-3">
-        <h2 className="text-base font-bold">Official Reference Library</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {OFFICIAL_RESOURCES.map((res) => (
-            <a
-              key={res.url}
-              href={res.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-2xl p-3.5 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] hover:border-[var(--accent)] transition-colors flex items-start justify-between gap-2"
-            >
-              <div>
-                <div className="text-sm font-semibold">{res.label}</div>
-                <div className="text-xs muted mt-0.5">{res.note}</div>
-              </div>
-              <ExternalLink className="w-4 h-4 shrink-0 muted mt-0.5" />
-            </a>
-          ))}
+      {/* Official Reference Library (18 Verified Official Sources) */}
+      <section className="glass-card p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold">Official Reference Library</h2>
+            <p className="text-xs muted mt-0.5">
+              Verified regulatory, exchange, benchmark, and educational portals (no broker or promo links).
+            </p>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full border border-[var(--glass-outline)] tabular-nums">
+            {OFFICIAL_RESOURCES.length} sources
+          </span>
         </div>
+
+        {(['RBI & FEMA', 'SEBI & NISM', 'Exchanges & Benchmarks', 'Global & Education'] as const).map(
+          (group) => {
+            const items = OFFICIAL_RESOURCES.filter((r) => r.group === group);
+            return (
+              <div key={group} className="flex flex-col gap-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] px-1">
+                  {group}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {items.map((res) => (
+                    <a
+                      key={res.url}
+                      href={res.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-2xl p-3.5 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04] hover:border-[var(--accent)] transition-colors flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold leading-snug">{res.label}</div>
+                        <div className="text-xs muted mt-1 leading-relaxed">{res.note}</div>
+                      </div>
+                      <ExternalLink className="w-4 h-4 shrink-0 muted mt-0.5" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            );
+          },
+        )}
       </section>
     </div>
   );
