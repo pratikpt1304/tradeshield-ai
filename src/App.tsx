@@ -33,6 +33,7 @@ import { parseJournalCsv, SAMPLE_CSV_TEMPLATE } from './lib/csv';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { Layout } from './components/Layout';
 import { LagCursor } from './components/LagCursor';
+import { HelpChatbot } from './components/HelpChatbot';
 import { LandingPage } from './screens/LandingPage';
 import { LoginScreen } from './screens/LoginScreen';
 import { CheckScreen } from './screens/CheckScreen';
@@ -447,6 +448,7 @@ export const App: React.FC = () => {
         />
       )}
     </Layout>
+    <HelpChatbot aiEnabled={settings.aiEnabled} />
     </>
   );
 };

@@ -1,0 +1,239 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  ExternalLink,
+  MessageCircleQuestion,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { askShieldBot, QUICK_PROMPTS, type ChatMessage } from '../lib/chatbot';
+
+interface HelpChatbotProps {
+  aiEnabled: boolean;
+}
+
+const WELCOME_MSG: ChatMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  source: 'kb',
+  text: 'Hi! I am **ShieldBot** — your TradeShield AI guide & helpline assistant. Ask me how to use any feature, clarify a forex/risk term, or get official RBI / SEBI verification links.',
+};
+
+function renderFormatted(text: string): React.ReactNode {
+  return text.split('\n').map((line, i) => {
+    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    return (
+      <p key={i} className={i > 0 ? 'mt-1.5' : ''}>
+        {parts.map((part, idx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return <strong key={idx}>{part.slice(2, -2)}</strong>;
+          }
+          if (part.startsWith('`') && part.endsWith('`')) {
+            return (
+              <code
+                key={idx}
+                className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/15 text-[11px]"
+              >
+                {part.slice(1, -1)}
+              </code>
+            );
+          }
+          return <React.Fragment key={idx}>{part}</React.Fragment>;
+        })}
+      </p>
+    );
+  });
+}
+
+export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
+  const [loading, setLoading] = useState(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, open, loading]);
+
+  const send = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+    setInput('');
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: trimmed,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setLoading(true);
+    try {
+      const reply = await askShieldBot(trimmed, aiEnabled);
+      setMessages((prev) => [...prev, reply]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const ui = (
+    <>
+      {/* Floating Help FAB */}
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="btn-primary fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-[70] min-h-[48px] px-4 shadow-2xl"
+          aria-label="Open ShieldBot Help Assistant"
+        >
+          <MessageCircleQuestion className="w-5 h-5" />
+          <span className="text-sm font-semibold">Help</span>
+        </button>
+      )}
+
+      {/* Floating Glass Chat Drawer */}
+      {open && (
+        <section
+          className="fixed bottom-24 lg:bottom-6 right-3 left-3 sm:left-auto sm:right-6 sm:w-[370px] h-[500px] max-h-[72vh] z-[75] glass-surface rounded-[28px] border border-[var(--glass-border)] shadow-2xl flex flex-col overflow-hidden micro-pop"
+          role="dialog"
+          aria-label="ShieldBot Help & Support Assistant"
+        >
+          {/* Header */}
+          <div
+            className="px-4 py-3 text-white flex items-center justify-between gap-2 shrink-0"
+            style={{
+              background: 'linear-gradient(125deg, #0EA5E9 0%, #0A6CFF 52%, #4F46E5 100%)',
+            }}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm leading-tight truncate">ShieldBot Support</div>
+                <div className="text-[10px] text-sky-100 flex items-center gap-1.5">
+                  <span className="micro-beacon text-[#4ADE80]" aria-hidden="true" />
+                  <span>Education &amp; Helpline</span>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="min-w-[34px] min-h-[34px] rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
+              aria-label="Close help chatbot"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 text-xs leading-relaxed">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
+              >
+                <div
+                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 ${
+                    m.role === 'user'
+                      ? 'bg-[var(--accent)] text-white rounded-br-sm'
+                      : 'bg-black/[0.04] dark:bg-white/[0.07] border border-[var(--glass-outline)] rounded-bl-sm'
+                  }`}
+                >
+                  {renderFormatted(m.text)}
+                  {m.links && m.links.length > 0 && (
+                    <div className="mt-2 pt-2 border-t border-[var(--glass-outline)] flex flex-col gap-1.5">
+                      {m.links.map((lk) => (
+                        <a
+                          key={lk.url}
+                          href={lk.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                          <span>{lk.label}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {m.role === 'assistant' && m.source && m.id !== 'welcome' && (
+                  <span className="text-[9px] muted mt-0.5 px-1">
+                    {m.source === 'ai' ? 'AI explanation' : 'Built-in guide & glossary'}
+                  </span>
+                )}
+              </div>
+            ))}
+
+            {loading && (
+              <div className="self-start rounded-2xl px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.07] border border-[var(--glass-outline)] inline-flex items-center gap-2">
+                <span className="muted text-[11px]">Thinking</span>
+                <span className="typing-dots inline-flex items-center gap-0.5" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </div>
+            )}
+
+            {/* Quick Suggestion Chips */}
+            {messages.length === 1 && !loading && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {QUICK_PROMPTS.map((qp) => (
+                  <button
+                    key={qp}
+                    type="button"
+                    onClick={() => void send(qp)}
+                    className="px-3 py-1.5 rounded-full text-[11px] font-medium border border-[var(--glass-outline)] bg-[var(--glass-bg-strong)] hover:border-[var(--accent)] cursor-pointer transition-colors"
+                  >
+                    {qp}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+
+          {/* Disclaimer */}
+          <div className="px-3.5 py-1.5 border-t border-[var(--glass-outline)] text-[10px] muted flex items-center gap-1.5 shrink-0 bg-black/[0.02] dark:bg-white/[0.02]">
+            <ShieldCheck className="w-3 h-3 shrink-0 text-[var(--accent)]" />
+            <span className="truncate">Education &amp; support only · No buy/sell tips</span>
+          </div>
+
+          {/* Input */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(input);
+            }}
+            className="p-2.5 border-t border-[var(--glass-outline)] flex items-center gap-2 shrink-0"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask anything (e.g. What is FEMA?)..."
+              className="glass-input min-h-[40px] text-xs flex-1"
+              maxLength={300}
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || loading}
+              className="btn-primary min-w-[40px] min-h-[40px] p-0 shrink-0"
+              aria-label="Send message"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </section>
+      )}
+    </>
+  );
+
+  return createPortal(ui, document.body);
+};
