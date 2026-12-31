@@ -1,91 +1,203 @@
-export interface LearnCard {
-  id: string;
-  category: 'Core Mechanics' | 'Risk & Costs' | 'Safety & Regulation' | 'Economic Events';
-  title: string;
-  summary: string;
-  keyTakeaways: string[];
-  example?: string;
+export interface ChapterQuiz {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
 }
 
-export const LEARN_CARDS: LearnCard[] = [
+export interface PlaybookChapter {
+  id: string;
+  number: string;
+  category: 'Core Mechanics' | 'Risk & Costs' | 'Safety & Regulation' | 'Economic Events';
+  readMinutes: number;
+  title: string;
+  subtitle: string;
+  gradient: string;
+  summary: string;
+  paragraphs: string[];
+  keyTakeaways: string[];
+  example?: string;
+  quiz: ChapterQuiz;
+}
+
+export const PLAYBOOK_CHAPTERS: PlaybookChapter[] = [
   {
-    id: 'leverage',
+    id: 'leverage-margin',
+    number: '01',
     category: 'Core Mechanics',
-    title: 'Leverage magnifies both gains and losses',
+    readMinutes: 3,
+    title: 'Leverage & Margin Basics',
+    subtitle: 'Why margin is never your maximum loss',
+    gradient: 'linear-gradient(145deg, #0EA5E9 0%, #0A6CFF 55%, #1E3A8A 100%)',
     summary:
-      'Leverage lets you control a large currency notional value with a much smaller margin deposit. Small exchange-rate moves create large percentage swings on your capital.',
+      'Leverage lets you control a large currency notional value with a much smaller margin deposit — magnifying both gains and losses.',
+    paragraphs: [
+      'Margin is a good-faith deposit required to open or hold a derivative contract. It is NOT a cap on how much you can lose.',
+      'Beginners often size trades by asking "how many lots can my margin buy?" Instead, calculate your rupee loss if the market reaches your stop-loss, and size strictly from that risk budget.',
+    ],
     keyTakeaways: [
-      'A 1% move in USD/INR (~₹0.86) on 10 lots (10,000 USD) equals ₹8,600 — far larger than a typical intraday margin percentage.',
-      'Always size positions by your planned rupee loss at stop-loss, never by how much margin your account can afford.',
+      'A 1% move in USD/INR (~₹0.86) on 10 lots (10,000 USD) equals ₹8,600 — far larger than typical intraday margin percentage.',
+      'Sharp market moves can exceed initial margin and trigger margin calls.',
     ],
     example: '10 lots USD/INR ≈ ₹8,62,500 notional. A ₹0.25 move against you is ₹2,500 before costs.',
+    quiz: {
+      question: 'If you deposit ₹5,000 margin to control ₹1,72,500 notional exposure, what is your maximum possible loss?',
+      options: [
+        'Strictly capped at ₹5,000',
+        'It can exceed ₹5,000 if the market moves sharply',
+        'Always ₹0 if you use leverage',
+      ],
+      correctIndex: 1,
+      explanation: 'Margin is only a deposit — not a loss cap. Losses scale with the full notional size.',
+    },
   },
   {
-    id: 'margin',
-    category: 'Core Mechanics',
-    title: 'Margin is NOT your maximum possible loss',
-    summary:
-      'Margin is a good-faith deposit required to hold a derivative position, not a cap on how much you can lose. Sharp moves can exceed initial margin and trigger margin calls.',
-    keyTakeaways: [
-      'Stop-loss orders help plan exits, but do not guarantee exact execution prices during fast markets.',
-      'Keep reserve liquidity and stick to personal daily loss limits.',
-    ],
-  },
-  {
-    id: 'spread',
+    id: 'spread-costs',
+    number: '02',
     category: 'Risk & Costs',
-    title: 'Bid–ask spread and transaction costs',
+    readMinutes: 2,
+    title: 'Spreads, Slippage & Costs',
+    subtitle: 'The silent drag on frequent trading',
+    gradient: 'linear-gradient(145deg, #14B8A6 0%, #0284C7 60%, #0F172A 100%)',
     summary:
-      'Every trade pays the spread (difference between buy and sell quotes) plus brokerage, exchange charges, STT/stamp duty where applicable, and GST.',
-    keyTakeaways: [
-      'Frequent trading compounds costs even when your directional view is flat.',
-      'Cross-currency pairs or illiquid expiries often have wider spreads than near-month USD/INR.',
+      'Every entry and exit pays the bid–ask spread plus brokerage, exchange charges, statutory levies, and GST.',
+    paragraphs: [
+      'Even when the market ends flat, round-trip costs chip away at your capital. The smaller your target move, the larger those costs are as a percentage of potential reward.',
+      'Cross-currency pairs and far-month expiries typically carry wider spreads than liquid near-month USD/INR contracts.',
     ],
+    keyTakeaways: [
+      'Always include round-trip costs inside both Planned Loss and Potential Reward.',
+      'Overtrading compounds costs faster than most beginners expect.',
+    ],
+    example: 'Paying ₹90 round-trip costs on a ₹250 gross target consumes 36% of your reward immediately.',
+    quiz: {
+      question: 'What happens to your true Reward : Risk ratio when you forget to include brokerage and spread costs?',
+      options: [
+        'It looks artificially better than reality',
+        'It looks worse than reality',
+        'Costs do not affect Reward : Risk',
+      ],
+      correctIndex: 0,
+      explanation: 'Costs add to planned loss and subtract from reward, so ignoring them overstates Reward : Risk.',
+    },
   },
   {
     id: 'gap-risk',
+    number: '03',
     category: 'Risk & Costs',
-    title: 'Slippage & overnight gap risk',
+    readMinutes: 3,
+    title: 'Gap Risk & Market Hours',
+    subtitle: 'Why stop-loss orders can slip overnight',
+    gradient: 'linear-gradient(145deg, #6366F1 0%, #4338CA 58%, #1E1B4B 100%)',
     summary:
-      'Currency markets react to global news outside Indian exchange hours (09:00–17:00 IST for INR pairs). Prices can jump past your stop level at the next open.',
+      'Currency markets react globally outside Indian exchange hours (09:00–17:00 IST for INR pairs). Prices can jump straight past your stop at the next open.',
+    paragraphs: [
+      'A stop-loss marks the price where you plan to exit — it is NOT a guarantee of the exact fill price during fast news moves or overnight gaps.',
+      'Major US or European data releases often occur late in the evening IST, impacting USD/INR and cross pairs before the morning session opens.',
+    ],
     keyTakeaways: [
       'A stop at 86.00 does not prevent a fill at 85.75 if the market gaps down overnight.',
-      'Major central bank announcements increase the chance of slippage.',
+      'Cross-currency pairs trade until 19:30 IST, while INR pairs close at 17:00 IST.',
     ],
+    example: 'A 0.25 overnight gap on 4 lots USD/INR adds ₹1,000 extra loss beyond your planned stop.',
+    quiz: {
+      question: 'You hold a BUY USD/INR position overnight with a stop at 86.00. It opens at 85.70. What happens?',
+      options: [
+        'The exchange guarantees a fill at 86.00',
+        'You may be filled around 85.70 (larger loss than planned)',
+        'The trade is automatically cancelled',
+      ],
+      correctIndex: 1,
+      explanation: 'During a gap open, stop orders execute at the next available market price, increasing actual loss.',
+    },
+  },
+  {
+    id: 'behaviour-biases',
+    number: '04',
+    category: 'Core Mechanics',
+    readMinutes: 3,
+    title: 'Behavioural Biases',
+    subtitle: 'Spotting FOMO, urgency & revenge sizing',
+    gradient: 'linear-gradient(145deg, #F59E0B 0%, #D97706 55%, #7C2D12 100%)',
+    summary:
+      'Most large retail drawdowns come from emotional decisions after a loss or sudden price spike — not from a single bad chart reading.',
+    paragraphs: [
+      'Increasing lot size immediately after a loss ("revenge sizing") tries to recover quickly, but dramatically amplifies drawdown risk when emotions are high.',
+      'TradeShield AI flags patterns like FOMO tags, rapid entries within your cooling-off window, and size-ups after losses. These are objective indicators, never clinical diagnoses.',
+    ],
+    keyTakeaways: [
+      'Writing a one-line rationale before saving a receipt forces calm System-2 thinking.',
+      'Respecting a 20–30 minute cooling-off window breaks impulsive streaks.',
+    ],
+    example: 'Doubling from 1 lot to 2 lots after a loss means one more loss wipes out twice as much capital.',
+    quiz: {
+      question: 'Why does increasing position size right after a losing trade increase risk?',
+      options: [
+        'It guarantees you recover faster',
+        'It compounds drawdowns while decision quality may be emotional',
+        'It reduces brokerage fees to zero',
+      ],
+      correctIndex: 1,
+      explanation: 'Sizing up after a loss magnifies variance and emotional stress during losing streaks.',
+    },
   },
   {
     id: 'unauthorised-platforms',
+    number: '05',
     category: 'Safety & Regulation',
-    title: 'Warning signs of unauthorised forex platforms',
+    readMinutes: 3,
+    title: 'Unauthorised Platform Red Flags',
+    subtitle: 'Stay FEMA-safe and verify before trusting',
+    gradient: 'linear-gradient(145deg, #EF4444 0%, #DC2626 55%, #450A0A 100%)',
     summary:
-      'Under FEMA, Indian residents may undertake forex transactions only with RBI-authorised persons and for permitted purposes on authorised electronic trading platforms or recognised stock exchanges.',
+      'Under FEMA, Indian residents may undertake forex transactions only with RBI-authorised persons for permitted purposes on authorised platforms or recognised exchanges.',
+    paragraphs: [
+      'Online ads and social-media groups often blur the line between regulated Indian exchange currency derivatives and unauthorised offshore leveraged forex/CFD apps.',
+      'Always verify directly via official RBI and recognised exchange resources. Remember: absence from the RBI Alert List does NOT by itself prove a platform is authorised.',
+    ],
     keyTakeaways: [
-      'Red flag: Guaranteed profit claims, "no-risk" copy trading, or social-media tip channels.',
+      'Red flag: Guaranteed profit promises, "risk-free" copy trading, or Telegram tip channels.',
       'Red flag: Offshore apps offering 1:100 or 1:500 CFD leverage or asking for personal UPI/crypto deposits.',
-      'Red flag: Absence from the RBI Alert List does NOT by itself prove a platform is authorised.',
     ],
+    quiz: {
+      question: 'If a foreign forex app is NOT listed on the RBI Alert List, is it automatically authorised in India?',
+      options: [
+        'Yes — unlisted means safe and approved',
+        'No — absence from the Alert List does not prove authorisation',
+        'Only if it offers high leverage',
+      ],
+      correctIndex: 1,
+      explanation: 'RBI explicitly warns that absence from the Alert List does not prove a platform is authorised under FEMA.',
+    },
   },
   {
-    id: 'rbi-policy',
+    id: 'macro-events',
+    number: '06',
     category: 'Economic Events',
-    title: 'RBI Monetary Policy (MPC) decisions',
+    readMinutes: 3,
+    title: 'Economic Events Playbook',
+    subtitle: 'RBI MPC, US Fed, CPI & NFP releases',
+    gradient: 'linear-gradient(145deg, #8B5CF6 0%, #6D28D9 58%, #2E1065 100%)',
     summary:
-      'Interest rate decisions and guidance from the Reserve Bank of India influence INR yields, capital flows, and currency volatility.',
-    keyTakeaways: [
-      'Higher relative interest rates can support a currency, though market surprises drive sharper moves than expected decisions.',
-      'Spreads often widen right before and immediately after the announcement.',
+      'Interest rate decisions, inflation prints, and jobs reports can widen spreads and drive sudden two-way volatility in currency pairs.',
+    paragraphs: [
+      'RBI Monetary Policy (MPC) announcements directly influence INR yields and expectations around domestic growth and inflation.',
+      'Global USD strength responds sharply to US CPI inflation, Non-Farm Payrolls (NFP), and Federal Reserve guidance — often impacting USD/INR, EUR/USD, and USD/JPY.',
     ],
-  },
-  {
-    id: 'us-fed-cpi',
-    category: 'Economic Events',
-    title: 'US Fed rates, CPI inflation & NFP jobs data',
-    summary:
-      'Global USD strength is heavily sensitive to US inflation (CPI), Non-Farm Payrolls (NFP), and Federal Reserve guidance — often impacting USD/INR, EUR/USD, and USD/JPY at the next Indian market open.',
     keyTakeaways: [
-      'Check the economic calendar before holding overnight paper or real positions.',
-      'Volatility spikes can trigger stop-losses in both directions before a trend settles.',
+      'Surprises versus market consensus drive larger moves than expected headlines.',
+      'Checking the economic calendar before holding overnight reduces avoidable gap surprises.',
     ],
+    quiz: {
+      question: 'What commonly happens to bid–ask spreads right before a major central bank announcement?',
+      options: [
+        'They disappear completely',
+        'They often widen as liquidity thins out',
+        'They remain guaranteed fixed forever',
+      ],
+      correctIndex: 1,
+      explanation: 'Market makers widen spreads ahead of high-impact news to account for sudden price jumps.',
+    },
   },
 ];
 
