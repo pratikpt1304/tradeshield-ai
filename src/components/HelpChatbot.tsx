@@ -81,12 +81,13 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
 
   const ui = (
     <>
-      {/* Floating Help FAB */}
+      {/* Floating Help FAB — explicit fixed positioning so unlayered .btn-primary cannot override it */}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="btn-primary fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-[70] min-h-[48px] px-4 shadow-2xl"
+          className="btn-primary right-4 lg:right-6 bottom-24 lg:bottom-6 z-[70] min-h-[48px] px-4 shadow-2xl"
+          style={{ position: 'fixed' }}
           aria-label="Open ShieldBot Help Assistant"
         >
           <MessageCircleQuestion className="w-5 h-5" />
@@ -97,7 +98,8 @@ export const HelpChatbot: React.FC<HelpChatbotProps> = ({ aiEnabled }) => {
       {/* Floating Glass Chat Drawer */}
       {open && (
         <section
-          className="fixed bottom-24 lg:bottom-6 right-3 left-3 sm:left-auto sm:right-6 sm:w-[370px] h-[500px] max-h-[72vh] z-[75] glass-surface rounded-[28px] border border-[var(--glass-border)] shadow-2xl flex flex-col overflow-hidden micro-pop"
+          className="bottom-24 lg:bottom-6 right-3 left-3 sm:left-auto sm:right-6 sm:w-[370px] h-[500px] max-h-[72vh] z-[75] glass-surface rounded-[28px] border border-[var(--glass-border)] shadow-2xl flex flex-col overflow-hidden micro-pop"
+          style={{ position: 'fixed' }}
           role="dialog"
           aria-label="ShieldBot Help & Support Assistant"
         >
