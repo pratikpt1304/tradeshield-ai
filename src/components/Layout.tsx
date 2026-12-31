@@ -72,12 +72,13 @@ export const Layout: React.FC<LayoutProps> = ({
           <nav className="flex flex-col gap-1.5 flex-1" aria-label="Main navigation">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const active = route === id;
+              const moveClass = id === 'settings' ? 'icon-move-spin' : 'icon-move-pop';
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => onNavigate(id)}
-                  className={`min-h-[44px] w-full flex items-center gap-3 px-3.5 rounded-2xl text-sm font-medium transition-colors cursor-pointer ${
+                  className={`${moveClass} min-h-[44px] w-full flex items-center gap-3 px-3.5 rounded-2xl text-sm font-medium transition-colors cursor-pointer ${
                     active
                       ? 'bg-[var(--accent)] text-white shadow-sm'
                       : 'hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text)]'
@@ -121,7 +122,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               onClick={() => onToggleTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              className="btn-ghost w-full justify-start text-sm"
+              className="btn-ghost icon-move-theme w-full justify-start text-sm"
               aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
             >
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}

@@ -858,3 +858,67 @@ body::-webkit-scrollbar {
     animation: none !important;
   }
 }
+
+/* === 36 Ways to Move an Icon — Purpose-Built Icon Motion === */
+@keyframes icon-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  50% { transform: rotate(9deg); }
+  75% { transform: rotate(-6deg); }
+}
+
+@keyframes icon-dip-down {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+@keyframes icon-lift-up {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* #19 Settings Gear Rotate */
+.icon-move-spin:hover svg,
+.group:hover .icon-move-spin-target {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotate(90deg);
+}
+
+/* #13 Theme Sun / Moon Tilt */
+.icon-move-theme:hover svg {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotate(45deg) scale(1.08);
+}
+
+/* #08 Download Dip */
+.icon-move-download:hover svg {
+  animation: icon-dip-down 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* #09 Upload Lift */
+.icon-move-upload:hover svg {
+  animation: icon-lift-up 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* #04 Delete Trash Wiggle */
+.icon-move-delete:hover svg {
+  animation: icon-wiggle 420ms ease-in-out;
+}
+
+/* #35 Chart / Nav Pop */
+.icon-move-pop:hover svg {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-move-spin:hover svg,
+  .icon-move-theme:hover svg,
+  .icon-move-download:hover svg,
+  .icon-move-upload:hover svg,
+  .icon-move-delete:hover svg,
+  .icon-move-pop:hover svg {
+    animation: none !important;
+    transform: none !important;
+  }
+}

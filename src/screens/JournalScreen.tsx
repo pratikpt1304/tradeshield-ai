@@ -87,7 +87,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="btn-primary"
+            className="btn-primary icon-move-upload"
           >
             <Upload className="w-4 h-4" />
             Import CSV
@@ -236,7 +236,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadReceiptPdf(r)}
-                    className="btn-ghost min-h-[36px] text-xs px-3"
+                    className="btn-ghost icon-move-download min-h-[36px] text-xs px-3"
                     aria-label={`Download PDF for ${r.instrument}`}
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -245,7 +245,7 @@ export const JournalScreen: React.FC<JournalScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => void onDeleteReceipt(r.id)}
-                    className="min-w-[36px] min-h-[36px] rounded-xl border border-[var(--glass-outline)] flex items-center justify-center text-[#B91C1C] dark:text-[#FCA5A5] cursor-pointer"
+                    className="icon-move-delete min-w-[36px] min-h-[36px] rounded-xl border border-[var(--glass-outline)] flex items-center justify-center text-[#B91C1C] dark:text-[#FCA5A5] cursor-pointer"
                     aria-label={`Delete receipt ${r.instrument}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
