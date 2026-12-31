@@ -120,11 +120,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </div>
 
-        <div className="px-5 sm:px-6 pb-5 sm:pb-6 -mt-10 flex flex-col gap-5">
-          {/* Avatar + Identity + Action */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="flex items-end gap-4 min-w-0">
-              <div className="relative shrink-0">
+        <div className="px-5 sm:px-6 pb-5 sm:pb-6 flex flex-col gap-5">
+          {/* Avatar overlapping banner cleanly; name/email sit fully below */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="relative shrink-0 -mt-14">
                 {authPhotoUrl && !isDemoMode ? (
                   <img
                     src={authPhotoUrl}
@@ -144,7 +144,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 )}
               </div>
 
-              <div className="min-w-0 pb-1">
+              <div className="min-w-0">
                 <h2 className="text-xl font-bold truncate leading-tight">{displayName}</h2>
                 <p className="text-xs muted truncate mt-0.5">
                   {isDemoMode

@@ -108,6 +108,7 @@ export const App: React.FC = () => {
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash || window.location.pathname + window.location.search);
     }
+    window.scrollTo({ top: 0 });
   }, [view, route, isDemoMode]);
 
   // Apply theme to document root
