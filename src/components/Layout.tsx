@@ -5,7 +5,6 @@ import {
   ClipboardList,
   LogOut,
   Moon,
-  Settings,
   ShieldCheck,
   Sun,
   User,
@@ -30,7 +29,6 @@ const NAV_ITEMS: Array<{ id: AppRoute; label: string; icon: React.ComponentType<
   { id: 'journal', label: 'Journal', icon: ClipboardList },
   { id: 'insights', label: 'Insights', icon: BarChart3 },
   { id: 'learn', label: 'Learn', icon: BookOpen },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export const Layout: React.FC<LayoutProps> = ({
@@ -106,9 +104,12 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('settings')}
-              className="btn-ghost w-full justify-start text-sm"
+              className={`w-full justify-start text-sm ${
+                route === 'settings' ? 'btn-primary' : 'btn-ghost'
+              }`}
+              aria-current={route === 'settings' ? 'page' : undefined}
             >
-              <User className="w-4 h-4 text-[var(--accent)]" />
+              <User className={`w-4 h-4 ${route === 'settings' ? 'text-white' : 'text-[var(--accent)]'}`} />
               <span>Profile</span>
             </button>
             <button
@@ -180,7 +181,7 @@ export const Layout: React.FC<LayoutProps> = ({
         className="lg:hidden fixed bottom-3 left-3 right-3 z-30 glass-surface rounded-2xl px-1 py-1.5"
         aria-label="Mobile navigation"
       >
-        <div className="grid grid-cols-5 gap-0.5">
+        <div className="grid grid-cols-4 gap-1">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const active = route === id;
             return (
