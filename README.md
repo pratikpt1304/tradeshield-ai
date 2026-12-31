@@ -72,8 +72,9 @@
 | **Check (Home)** | Single-screen risk engine for 7 NSE pairs (`USD/INR`, `EUR/INR`, `GBP/INR`, `JPY/INR` per 100 JPY, `EUR/USD`, `GBP/USD`, `USD/JPY`). Live INR loss/reward, **Reverse Position Sizer** (`Risk ₹ → safe whole lots`), visual Risk:Reward bar, circular **Ring Meters**, lot stepper, interactive **Simulated / Historical CSV Price & Levels Chart**, transparent multi-step AI loading bar, and sticky **`Save receipt`** with floating toast. |
 | **Journal** | Real-time Firestore-synced list of Risk &amp; Behaviour Receipts, one-tap outcome (`Win`, `Loss`, `Breakeven`, `Open`, `Skipped`) &amp; emotion updates, CSV import (user files only), receipt modal, smooth delete-collapse animation, and client-side **PDF export**. |
 | **Insights** | Open notional exposure bar chart by currency pair, paper drawdown line chart (`Recharts`), **What-If Gap &amp; Losing-Streak Simulator**, KPI strip, and behaviour indicator counts. |
-| **Learn (Risk Playbook)** | Apple Books–style **8-chapter Risk Playbook** with focused reader view, micro-quizzes, **Firestore-synced reading progress (`X / 8`)**, interactive **Pre-Trade Safety Checklist**, searchable **12-term Forex Glossary**, and official **RBI / NSE / NISM** links. |
-| **Profile &amp; Settings** | Executive investor profile hero card with live **Limit-Safe Rate %**, theme wipe (`Light` default / `Dark` / `System`), daily loss / exposure / trade-count limits, cooling-off timer, AI toggle, and Firebase Auth controls. |
+| **Learn (Risk Playbook)** | Apple Books–style **8-chapter Risk Playbook** with focused reader view, micro-quizzes, **Firestore-synced reading progress (`X / 8`)**, interactive **Pre-Trade Safety Checklist (`X / 5`)**, searchable **108-term Forex Glossary** (7 categories), and **18 grouped Official Reference Library sources** (`RBI & FEMA`, `SEBI & NISM`, `Exchanges & Benchmarks`, `Global & Education`). |
+| **ShieldBot Help Assistant** | Floating glass **Help & Support chatbot** available on every page — answers app how-to doubts, searches the **108-term glossary** offline, shares official **SEBI SCORES / RBI Alert List** helpline links, uses Gemini when enabled with instant built-in fallback, and refuses buy/sell tips. |
+| **Profile &amp; Settings** | Executive investor profile hero card with live **Limit-Safe Rate %**, zero-flash theme wipe (`Light` default / `Dark` / `System`), daily loss / exposure / trade-count limits, cooling-off timer, AI toggle, and Firebase Auth controls. |
 | **Auth &amp; Security** | Smooth curved **sliding Sign In / Create Account animation**, Google Sign-In, Email/Password auth, password visibility toggle, and strict per-user Firestore Security Rules. |
 | **PWA &amp; Performance** | Installable Progressive Web App with sculpted shield icons (`192×192`, `512×512`), `manifest.webmanifest`, service worker, and Vite `manualChunks` code-splitting (zero `>500 kB` chunk warnings). |
 
@@ -138,7 +139,7 @@ npm run dev
 ```bash
 npm run typecheck   # TypeScript strict check
 npm run lint        # ESLint
-npm test            # Vitest unit tests (calc, behaviour flags, CSV parser)
+npm run test        # Vitest unit tests (12/12 passing: calc, reverse sizer, behaviour flags, CSV)
 npm run build       # Production build (dist/)
 ```
 
@@ -162,5 +163,6 @@ Under FEMA, Indian residents may undertake forex transactions only with RBI-auth
 ---
 
 <p align="center">
-  Built for <strong>NISM Ideathon 2026</strong> · Education &amp; Behavioural Risk Awareness First
+  © 2026 <strong>TradeShield AI</strong> · Designed &amp; Developed by <strong>Pratik Thorat and Team</strong><br />
+  <sub>Built for NISM Ideathon 2026 · Education &amp; Behavioural Risk Awareness First</sub>
 </p>
