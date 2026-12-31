@@ -41,6 +41,28 @@ import { InsightsScreen } from './screens/InsightsScreen';
 import { LearnScreen } from './screens/LearnScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 
+const THEME_PREF_KEY = 'tradeshield_theme_pref';
+
+function readThemePref(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const val = localStorage.getItem(THEME_PREF_KEY);
+    if (val === 'dark' || val === 'light' || val === 'system') return val;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'light';
+}
+
+function writeThemePref(mode: ThemeMode): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(THEME_PREF_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
   if (mode === 'light' || mode === 'dark') return mode;
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -78,14 +100,17 @@ export const App: React.FC = () => {
   const [route, setRoute] = useState<AppRoute>(initial.route);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(!isFirebaseConfigured || !auth);
-  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<UserSettings>(() => ({
+    ...DEFAULT_SETTINGS,
+    theme: readThemePref(),
+  }));
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [demoReceipts, setDemoReceipts] = useState<Receipt[]>(() =>
     initial.isDemoMode ? parseJournalCsv(SAMPLE_CSV_TEMPLATE).imported : [],
   );
   const [meta, setMeta] = useState<UserProfileMeta>(DEFAULT_META);
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() =>
-    resolveTheme(DEFAULT_SETTINGS.theme),
+    resolveTheme(readThemePref()),
   );
   const [syncError, setSyncError] = useState<string | null>(null);
   const pwa = usePwaInstall();
@@ -111,8 +136,9 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0 });
   }, [view, route, isDemoMode]);
 
-  // Apply theme to document root
+  // Apply theme to document root & remember UI theme pref to prevent light flash on refresh
   useEffect(() => {
+    writeThemePref(settings.theme);
     const update = () => {
       const next = resolveTheme(settings.theme);
       setResolvedTheme(next);
@@ -134,7 +160,7 @@ export const App: React.FC = () => {
       setAuthReady(true);
       if (!nextUser) {
         setReceipts([]);
-        setSettings(DEFAULT_SETTINGS);
+        setSettings((prev) => ({ ...DEFAULT_SETTINGS, theme: prev.theme }));
         setMeta(DEFAULT_META);
         setSyncError(null);
         return;
@@ -162,7 +188,14 @@ export const App: React.FC = () => {
       },
       onErr,
     );
-    const unsubSettings = subscribeUserSettings(user.uid, setSettings, onErr);
+    const unsubSettings = subscribeUserSettings(
+      user.uid,
+      (remote) => {
+        writeThemePref(remote.theme);
+        setSettings(remote);
+      },
+      onErr,
+    );
     const unsubMeta = subscribeUserMeta(user.uid, setMeta, onErr);
     return () => {
       unsubReceipts();
