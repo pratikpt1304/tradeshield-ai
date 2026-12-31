@@ -49,7 +49,7 @@ export const RingMeter: React.FC<RingMeterProps> = ({ label, percent, breach }) 
         >
           {Math.round(clamped)}%
         </div>
-        <div className="text-[11px] muted truncate">{label}</div>
+        <div className="text-[10.5px] muted leading-tight">{label}</div>
       </div>
     </div>
   );

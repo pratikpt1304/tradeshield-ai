@@ -146,7 +146,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
               <div className="min-w-0">
                 <h2 className="text-xl font-bold truncate leading-tight">{displayName}</h2>
-                <p className="text-xs muted truncate mt-0.5">
+                <p className="text-xs muted leading-snug mt-0.5 break-words">
                   {isDemoMode
                     ? 'Temporary preview session (no data stored locally)'
                     : authUserEmail ?? 'Signed-in Firebase account'}

@@ -330,8 +330,13 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
               <span>Instrument (paper simulation)</span>
               <div className="relative">
                 <select
-                  className="glass-input appearance-none cursor-pointer"
-                  style={{ paddingRight: '2.5rem' }}
+                  className="glass-input cursor-pointer"
+                  style={{
+                    paddingRight: '2.5rem',
+                    WebkitAppearance: 'none',
+                    MozAppearance: 'none',
+                    appearance: 'none',
+                  }}
                   value={instrument}
                   onChange={(e) => handleInstrumentChange(e.target.value as InstrumentCode)}
                   aria-label="Instrument"
@@ -594,10 +599,10 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
                   className="micro-ecg-path"
                 />
               </svg>
-              <h2 className="text-lg font-bold truncate">Live Risk Summary</h2>
+              <h2 className="text-base sm:text-lg font-bold leading-tight">Live Risk Summary</h2>
             </div>
-            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-[var(--glass-outline)] muted shrink-0">
-              Deterministic maths
+            <span className="text-[10px] sm:text-[11px] font-medium px-2 sm:px-2.5 py-0.5 rounded-full border border-[var(--glass-outline)] muted shrink-0">
+              Deterministic
             </span>
           </div>
 
