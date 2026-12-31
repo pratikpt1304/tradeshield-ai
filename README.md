@@ -69,13 +69,13 @@
 
 | Module | What It Does |
 | :--- | :--- |
-| **Check (Home)** | Single-screen risk engine for 7 NSE pairs (`USD/INR`, `EUR/INR`, `GBP/INR`, `JPY/INR` per 100 JPY, `EUR/USD`, `GBP/USD`, `USD/JPY`). Live INR loss/reward, visual Risk:Reward bar, daily loss &amp; exposure meters, lot stepper (`−`/`+` + `1`/`2`/`5` presets), emotion tags, rationale, and sticky **`Save receipt`**. |
-| **Journal** | Real-time Firestore-synced list of Risk &amp; Behaviour Receipts, one-tap outcome (`Win`, `Loss`, `Breakeven`, `Open`, `Skipped`) &amp; emotion updates, CSV import (user files only), receipt modal, and client-side **PDF export**. |
-| **Insights** | Open notional exposure bar chart by currency pair, paper drawdown line chart (`Recharts`), KPI strip, and behaviour indicator counts. |
-| **Learn** | Topic-filtered plain-English guides covering leverage, margin vs max loss, spreads, overnight gap risk, unauthorised-platform red flags, and macro events, with official **RBI / NSE / NISM** links. |
-| **Settings &amp; Profile** | Theme toggle (`Light` default / `Dark` / `System`), daily loss / exposure / trade-count limits, cooling-off timer, AI explanation toggle, and Firebase Auth account controls. |
+| **Check (Home)** | Single-screen risk engine for 7 NSE pairs (`USD/INR`, `EUR/INR`, `GBP/INR`, `JPY/INR` per 100 JPY, `EUR/USD`, `GBP/USD`, `USD/JPY`). Live INR loss/reward, **Reverse Position Sizer** (`Risk ₹ → safe whole lots`), visual Risk:Reward bar, circular **Ring Meters**, lot stepper, interactive **Simulated / Historical CSV Price & Levels Chart**, transparent multi-step AI loading bar, and sticky **`Save receipt`** with floating toast. |
+| **Journal** | Real-time Firestore-synced list of Risk &amp; Behaviour Receipts, one-tap outcome (`Win`, `Loss`, `Breakeven`, `Open`, `Skipped`) &amp; emotion updates, CSV import (user files only), receipt modal, smooth delete-collapse animation, and client-side **PDF export**. |
+| **Insights** | Open notional exposure bar chart by currency pair, paper drawdown line chart (`Recharts`), **What-If Gap &amp; Losing-Streak Simulator**, KPI strip, and behaviour indicator counts. |
+| **Learn (Risk Playbook)** | Apple Books–style **8-chapter Risk Playbook** with focused reader view, micro-quizzes, **Firestore-synced reading progress (`X / 8`)**, interactive **Pre-Trade Safety Checklist**, searchable **12-term Forex Glossary**, and official **RBI / NSE / NISM** links. |
+| **Profile &amp; Settings** | Executive investor profile hero card with live **Limit-Safe Rate %**, theme wipe (`Light` default / `Dark` / `System`), daily loss / exposure / trade-count limits, cooling-off timer, AI toggle, and Firebase Auth controls. |
 | **Auth &amp; Security** | Smooth curved **sliding Sign In / Create Account animation**, Google Sign-In, Email/Password auth, password visibility toggle, and strict per-user Firestore Security Rules. |
-| **PWA** | Installable Progressive Web App with custom sculpted shield icons (`192×192`, `512×512`), `manifest.webmanifest`, and service worker. |
+| **PWA &amp; Performance** | Installable Progressive Web App with sculpted shield icons (`192×192`, `512×512`), `manifest.webmanifest`, service worker, and Vite `manualChunks` code-splitting (zero `>500 kB` chunk warnings). |
 
 ---
 
@@ -93,8 +93,8 @@ flowchart LR
 ```
 
 ### Data Isolation & Security
-- **Zero local user data storage:** Authenticated user data (`receipts`, `settings`, `meta`) is stored exclusively in **Cloud Firestore** — no `localStorage` persistence of user records.
-- **Strict Firestore Rules ([`firestore.rules`](firestore.rules)):** Default deny at root; authenticated users can read and write **only** their own documents under `users/{userId}/...` with field validation and immutable receipt IDs/timestamps.
+- **Cloud Firestore single source of truth:** Authenticated user data (`receipts`, `settings`, `meta`, `completedChapters`, `checklistItems`) syncs live via `onSnapshot` — only the UI theme preference (`light`/`dark`/`system`) is cached to prevent refresh flicker.
+- **Strict Firestore Rules ([`firestore.rules`](firestore.rules)):** Default deny at root; authenticated users can read and write **only** their own documents under `users/{userId}/...` with field validation, bounded list sizes, and immutable receipt IDs/timestamps.
 - **No secrets in git:** `.env.local`, `.firebaserc`, and `.firebase/` are excluded via `.gitignore`.
 
 ---
