@@ -30,6 +30,7 @@ import { generateRiskExplanation } from '../lib/ai';
 import { FlagList } from '../components/FlagList';
 import { PriceRiskChart } from '../components/PriceRiskChart';
 import { RingMeter } from '../components/RingMeter';
+import { AiStatusBar } from '../components/AiStatusBar';
 
 interface CheckScreenProps {
   history: Receipt[];
@@ -681,8 +682,10 @@ export const CheckScreen: React.FC<CheckScreenProps> = ({
                   'Show built-in summary (AI off)'
                 )}
               </button>
-              {aiText && (
-                <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.03] dark:bg-white/[0.05] text-xs leading-relaxed">
+              {aiLoading && <AiStatusBar />}
+
+              {aiText && !aiLoading && (
+                <div className="rounded-2xl p-3 border border-[var(--glass-outline)] bg-black/[0.03] dark:bg-white/[0.05] text-xs leading-relaxed micro-pop">
                   <div className="font-semibold text-[10px] uppercase tracking-wide muted mb-1">
                     {aiMeta}
                   </div>
