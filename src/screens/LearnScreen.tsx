@@ -13,12 +13,16 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  FOREX_GLOSSARY,
   OFFICIAL_RESOURCES,
   PLAYBOOK_CHAPTERS,
   SAFETY_CHECKLIST,
   type PlaybookChapter,
 } from '../data/learn';
+import {
+  FOREX_GLOSSARY,
+  GLOSSARY_CATEGORIES,
+  type GlossaryCategory,
+} from '../data/glossary';
 
 const CATEGORIES: Array<'All' | PlaybookChapter['category']> = [
   'All',
@@ -45,6 +49,8 @@ export const LearnScreen: React.FC<LearnScreenProps> = ({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [glossaryCat, setGlossaryCat] = useState<'All' | GlossaryCategory>('All');
+  const [showAllGlossary, setShowAllGlossary] = useState(false);
 
   const activeIndex = activeId ? PLAYBOOK_CHAPTERS.findIndex((c) => c.id === activeId) : -1;
   const activeChapter = activeIndex >= 0 ? PLAYBOOK_CHAPTERS[activeIndex] : null;
@@ -399,12 +405,15 @@ export const LearnScreen: React.FC<LearnScreenProps> = ({
         </div>
       </section>
 
-      {/* Searchable Quick Forex Glossary */}
+      {/* Searchable 108-Term Quick Forex Glossary */}
       <section className="glass-card p-5 flex flex-col gap-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <BookMarked className="w-5 h-5 text-[var(--accent)]" />
             <h2 className="text-base font-bold">Quick Forex Glossary</h2>
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[var(--glass-outline)] tabular-nums">
+              {FOREX_GLOSSARY.length} terms
+            </span>
           </div>
           <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
@@ -412,28 +421,88 @@ export const LearnScreen: React.FC<LearnScreenProps> = ({
               type="search"
               value={glossaryQuery}
               onChange={(e) => setGlossaryQuery(e.target.value)}
-              placeholder="Search term..."
+              placeholder="Search 108 terms..."
               className="glass-input text-xs min-h-[38px]"
               style={{ paddingLeft: '2.4rem' }}
               aria-label="Search glossary"
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {FOREX_GLOSSARY.filter((g) => {
-            const q = glossaryQuery.trim().toLowerCase();
-            if (!q) return true;
-            return g.term.toLowerCase().includes(q) || g.definition.toLowerCase().includes(q);
-          }).map((g) => (
-            <div
-              key={g.term}
-              className="rounded-2xl p-3.5 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]"
-            >
-              <div className="text-sm font-bold text-[var(--accent)]">{g.term}</div>
-              <p className="text-xs muted mt-1 leading-relaxed">{g.definition}</p>
-            </div>
-          ))}
+
+        {/* Category filter pills */}
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Glossary categories">
+          {GLOSSARY_CATEGORIES.map((gc) => {
+            const active = glossaryCat === gc;
+            return (
+              <button
+                key={gc}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setGlossaryCat(gc)}
+                className={`min-h-[32px] px-3 rounded-full text-[11px] font-medium border cursor-pointer transition-all ${
+                  active
+                    ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                    : 'bg-[var(--glass-bg-strong)] border-[var(--glass-outline)] hover:border-[var(--accent)]'
+                }`}
+              >
+                {gc}
+              </button>
+            );
+          })}
         </div>
+
+        {(() => {
+          const q = glossaryQuery.trim().toLowerCase();
+          const filtered = FOREX_GLOSSARY.filter((g) => {
+            const matchCat = glossaryCat === 'All' || g.category === glossaryCat;
+            const matchQuery =
+              !q ||
+              g.term.toLowerCase().includes(q) ||
+              g.definition.toLowerCase().includes(q) ||
+              g.category.toLowerCase().includes(q);
+            return matchCat && matchQuery;
+          });
+          const isSearching = Boolean(q) || glossaryCat !== 'All' || showAllGlossary;
+          const visibleTerms = isSearching ? filtered : filtered.slice(0, 18);
+
+          return (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {visibleTerms.map((g) => (
+                  <div
+                    key={g.term}
+                    className="rounded-2xl p-3.5 border border-[var(--glass-outline)] bg-black/[0.02] dark:bg-white/[0.04]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-sm font-bold text-[var(--accent)] leading-snug">{g.term}</div>
+                      <span className="text-[10px] muted shrink-0">{g.category}</span>
+                    </div>
+                    <p className="text-xs muted mt-1 leading-relaxed">{g.definition}</p>
+                  </div>
+                ))}
+              </div>
+              {filtered.length === 0 && (
+                <div className="text-xs muted text-center py-4">
+                  No glossary terms match “{glossaryQuery}”.
+                </div>
+              )}
+              {!q && glossaryCat === 'All' && filtered.length > 18 && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGlossary((v) => !v)}
+                    className="btn-ghost text-xs px-5"
+                  >
+                    {showAllGlossary
+                      ? 'Show fewer terms'
+                      : `Show all ${filtered.length} terms`}
+                  </button>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </section>
 
       {/* Official Reference Library (18 Verified Official Sources) */}

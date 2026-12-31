@@ -381,62 +381,6 @@ export const OFFICIAL_RESOURCES: OfficialResource[] = [
   },
 ];
 
-export interface GlossaryTerm {
-  term: string;
-  definition: string;
-}
-
-export const FOREX_GLOSSARY: GlossaryTerm[] = [
-  {
-    term: 'Lot Size',
-    definition: 'Standardised contract quantity per lot (e.g., 1,000 USD for USD/INR, or 100,000 JPY for JPY/INR).',
-  },
-  {
-    term: 'Tick Size',
-    definition: 'Minimum allowed price movement for a contract (₹0.0025 for INR pairs, 0.0001 USD for EUR/USD).',
-  },
-  {
-    term: 'Quote Unit',
-    definition: 'Number of base-currency units a price represents (1 for most pairs; 100 for JPY/INR).',
-  },
-  {
-    term: 'Notional Exposure',
-    definition: 'Full market value controlled by your position (Entry × Units × FX rate to INR).',
-  },
-  {
-    term: 'Margin',
-    definition: 'Deposit required to hold a derivative position — NOT your maximum possible loss.',
-  },
-  {
-    term: 'Spread',
-    definition: 'Gap between buy (ask) and sell (bid) quotes; an immediate built-in cost on entry/exit.',
-  },
-  {
-    term: 'Slippage',
-    definition: 'Difference between your expected stop/entry price and the actual executed price.',
-  },
-  {
-    term: 'Gap Risk',
-    definition: 'Risk that price jumps past your stop-loss between market close and next open.',
-  },
-  {
-    term: 'Reward : Risk (R:R)',
-    definition: 'Potential net reward divided by planned net loss after estimated costs.',
-  },
-  {
-    term: 'Drawdown',
-    definition: 'Peak-to-trough drop in cumulative paper P&L; measures downside pain during losing streaks.',
-  },
-  {
-    term: 'FEMA',
-    definition: 'Foreign Exchange Management Act — governs permitted forex transactions for Indian residents.',
-  },
-  {
-    term: 'ETP',
-    definition: 'Electronic Trading Platform — must be RBI-authorised for permitted OTC forex transactions.',
-  },
-];
-
 export const SAFETY_CHECKLIST: string[] = [
   'I verified this instrument and platform are permitted under Indian rules.',
   'I set my stop-loss and calculated exact INR loss BEFORE thinking about reward.',
